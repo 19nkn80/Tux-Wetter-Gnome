@@ -4,9 +4,15 @@ Diese GNOME-Shell-Erweiterung ist ein Fork des KDE-Plasma-Widgets
 **TuX-Wetter 1.5 von Mastertac**, angepasst für GNOME. Für aktuelle Bedingungen sowie Stunden- und
 Tagesvorhersagen sind mehrere Wetterdienste auswählbar; die Ortssuche verwendet
 Open-Meteo.
-Diese Ausgabe trägt die Release-Version **0.4**. Die Oberfläche und die
+Diese Ausgabe trägt die Release-Version **0.5**. Die Oberfläche und die
 mehrsprachigen Warntexte folgen der eingestellten Systemsprache (Deutsch oder
 Englisch).
+
+## Änderungen in Version 0.5
+
+Ein Klick auf „Mastertac“ im Versionshinweis öffnet die Releases des
+ursprünglichen KDE-Widgets. Installations- und Updateanleitung verweisen auf
+das aktuelle Release.
 
 ## Änderung in Version 0.4
 
@@ -133,19 +139,20 @@ gnome-extensions pack gnome-extension \
   --out-dir . \
   --force
 mv 'tuxwetter@tuxwetter.ch.shell-extension.zip' \
-  'tuxwetter@tuxwetter.ch-v0.4.shell-extension.zip'
+  'tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip'
 ```
 
 ## Von GitHub installieren oder aktualisieren
 
-1. Öffne die [TuX-Wetter-Releases](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest).
-2. Lade unter „Assets“ die Datei `tuxwetter@tuxwetter.ch-v0.4.shell-extension.zip`
-   herunter. Das von GitHub angebotene Quellcode-ZIP ist kein installierbares
-   Erweiterungspaket.
-3. Installiere das Paket (bei einem anderen Download-Ort den Pfad anpassen):
+1. Öffne das [aktuelle Release (Latest Release)](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest).
+2. Lade unter „Assets“ das Installations-ZIP mit der aktuellen Versionsnummer
+   herunter, beispielsweise `tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip`.
+   Das von GitHub angebotene Quellcode-ZIP ist kein installierbares Paket.
+3. Installiere das Paket. Bei einer anderen Version oder einem anderen
+   Download-Ort den Dateinamen beziehungsweise Pfad anpassen:
 
 ```sh
-gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.4.shell-extension.zip"
+gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip"
 ```
 
 Melde dich danach unter Wayland ab und wieder an, damit GNOME die installierte
@@ -164,12 +171,29 @@ gnome-extensions prefs tuxwetter@tuxwetter.ch
 Wähle dort den Wetterdienst und suche deinen Ort. Zum Aktualisieren denselben
 Installationsbefehl mit dem neu heruntergeladenen ZIP ausführen und danach
 ab- und wieder anmelden. Einstellungen und Orte bleiben dabei erhalten.
-Bei einer älteren Installation mit dem bisherigen Update-ZIP-Namen muss die
-umgestellte Version 0.4 einmal manuell wie oben installiert werden. Danach
-funktioniert die Updateprüfung mit den versionierten ZIP-Dateien.
 
-TuX-Wetter prüft nach dem Start und anschließend täglich im Hintergrund auf
-GitHub, ob eine neuere Version verfügbar ist. Ist der Bildschirm gesperrt,
+### Manuelles Update von Version 0.2
+
+Version 0.2 und ältere Ausgaben von 0.4 erkennen den neuen versionierten
+ZIP-Dateinamen nicht. Deshalb ist ein Update einmalig manuell erforderlich:
+
+1. Öffne das [aktuelle Release (Latest Release)](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest)
+   und lade das Installations-ZIP unter „Assets“ in `Downloads` herunter.
+2. Öffne ein Terminal und führe den folgenden Befehl für v0.5 aus. Bei einer
+   neueren Version ersetze `v0.5` im Dateinamen durch deren Versionsnummer:
+
+   ```sh
+   gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip"
+   ```
+
+3. Melde dich ab und wieder an, damit GNOME die neue Version lädt.
+
+Einstellungen und gespeicherte Orte bleiben erhalten. Anschließend erkennt die
+Updateprüfung zukünftige Releases mit versioniertem ZIP-Dateinamen.
+
+TuX-Wetter prüft nach dem Start und anschließend täglich im Hintergrund das
+aktuelle GitHub-Release und vergleicht dessen Versionsnummer mit der
+installierten Version. Ist der Bildschirm gesperrt,
 wird der Dialog bis zur Entsperrung zurückgestellt. In den Einstellungen wird
 ebenfalls beim Öffnen geprüft; mit „Jetzt suchen“ kann die Prüfung erneut
 gestartet werden. Bei einem Treffer öffnet sich ein Dialog mit „Update“ und
@@ -183,14 +207,14 @@ Alternativ lässt sich das Release weiterhin manuell öffnen.
 Der Update-Check verwendet öffentliche GitHub-Releases; bei einem privaten
 Repository oder ohne veröffentlichtes Release meldet er, dass kein Release
 gefunden wurde. Ein veröffentlichtes Release braucht einen numerischen Tag,
-beispielsweise `v0.4`, und das installierbare ZIP als Asset.
+beispielsweise `v0.5`, und das installierbare ZIP als Asset.
 
 ## Ein Release erstellen
 
 Erzeuge das Paket mit dem obigen `gnome-extensions pack`-Befehl und veröffentliche
-es als Asset eines GitHub-Releases. Version 0.4 trägt den Tag `v0.4`.
+es als Asset eines GitHub-Releases. Version 0.5 trägt den Tag `v0.5`.
 Folgende Releases müssen einen höheren numerischen Tag erhalten, zum Beispiel
-`v0.5`. Der GitHub-Actions-Workflow veröffentlicht beim Push eines Versions-Tags
+`v0.6`. Der GitHub-Actions-Workflow veröffentlicht beim Push eines Versions-Tags
 das im Repository enthaltene ZIP als Release-Asset, nachdem er Paketinhalt und
 Versionsnummer gegen den Quellcode geprüft hat. Dafür muss GitHub Actions im
 Repository aktiviert sein. Zuvor das ZIP neu erzeugen und mit dem Quellcode

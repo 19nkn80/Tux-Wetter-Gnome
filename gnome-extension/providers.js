@@ -4,7 +4,7 @@
 import {forecastUrl, parseForecast} from './weather.js';
 
 const MET_NORWAY_USER_AGENT =
-    'TuXWetterGnome/0.4 (https://github.com/19nkn80/Tux-Wetter-Gnome)';
+    'TuXWetterGnome/0.5 (https://github.com/19nkn80/Tux-Wetter-Gnome)';
 
 export const WEATHER_PROVIDERS = [
     {

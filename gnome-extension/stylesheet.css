@@ -296,18 +296,28 @@
 
 .tuxwetter-source,
 .tuxwetter-updated,
-.tuxwetter-version {
+.tuxwetter-version,
+.tuxwetter-version-link {
   color: #c5c6e4;
   font-size: 0.76em;
 }
 
-.tuxwetter-source {
+.tuxwetter-source,
+.tuxwetter-version-link {
   padding: 0;
   background-color: transparent;
   border: 0;
 }
 
 .tuxwetter-source:hover {
+  color: #ffffff;
+}
+
+.tuxwetter-version-link {
+  text-decoration: underline;
+}
+
+.tuxwetter-version-link:hover {
   color: #ffffff;
 }
 
@@ -348,8 +358,13 @@
 .tuxwetter-card-light .tuxwetter-day-precipitation,
 .tuxwetter-card-light .tuxwetter-source,
 .tuxwetter-card-light .tuxwetter-updated,
-.tuxwetter-card-light .tuxwetter-version {
+.tuxwetter-card-light .tuxwetter-version,
+.tuxwetter-card-light .tuxwetter-version-link {
   color: #555b73;
+}
+
+.tuxwetter-card-light .tuxwetter-version-link:hover {
+  color: #20243a;
 }
 
 .tuxwetter-card-light .tuxwetter-header,

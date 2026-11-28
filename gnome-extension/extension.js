@@ -498,7 +498,7 @@ export default class TuxWetterExtension extends Extension {
             this._dwdWarningsPromise = this._requestText(
                 dwdWarningsUrl(),
                 {
-                    'User-Agent': 'TuXWetterGnome/0.4 (https://github.com/19nkn80/Tux-Wetter-Gnome)',
+                    'User-Agent': 'TuXWetterGnome/0.5 (https://github.com/19nkn80/Tux-Wetter-Gnome)',
                     'Accept-Language': isGerman() ? 'de' : 'en',
                 },
                 cancellable).catch(error => {
@@ -789,8 +789,22 @@ export default class TuxWetterExtension extends Extension {
             () => this.openPreferences(), text('Einstellungen', 'Preferences')));
         card.add_child(footer);
         const version = this.metadata['version-name'] ?? String(this.metadata.version);
-        card.add_child(this._label(
-            `TuxWetter V${version} fork by TuxWetter from Mastertac`, 'tuxwetter-version'));
+        const versionRow = new St.BoxLayout();
+        versionRow.add_child(this._label(
+            `TuxWetter V${version} fork by TuxWetter from `, 'tuxwetter-version'));
+        versionRow.add_child(this._createButton(
+            'Mastertac', 'tuxwetter-version-link',
+            () => {
+                try {
+                    if (!Gio.AppInfo.launch_default_for_uri(
+                        'https://github.com/Mastertac2000/tux-wetter/releases', null))
+                        throw new Error('No application is available to open the Mastertac releases');
+                } catch (error) {
+                    console.error(`TuX-Wetter: ${error.message}`);
+                }
+            },
+            text('Mastertac-Releases öffnen', 'Open Mastertac releases')));
+        card.add_child(versionRow);
     }
 
     _addOfficialWarnings(card) {

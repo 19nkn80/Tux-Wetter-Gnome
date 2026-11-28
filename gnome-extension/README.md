@@ -1,6 +1,6 @@
 # TuX-Wetter für GNOME
 
-TuX-Wetter **0.4** ist eine native GNOME-Shell-Erweiterung für GNOME 50 unter
+TuX-Wetter **0.5** ist eine native GNOME-Shell-Erweiterung für GNOME 50 unter
 Ubuntu 26.04.1. Die Wetterkarte verwendet die originalen TuX-Wetter-Symbole, zeigt das aktuelle Wetter,
 gefühlt, Wind, Regenwahrscheinlichkeit, Luftfeuchtigkeit, sechs Stundenwerte, eine
 Fünf-Tage-Vorschau mit Temperaturspanne und Niederschlag sowie Sonnenzeiten und UV-Index.
@@ -37,6 +37,12 @@ Eine Stationsmessung der nächstgelegenen Wetterstation ist noch nicht
 integriert. Prognosewerte werden nicht als Messwerte ausgegeben. Der
 Windhinweis basiert auf vorhergesagten Böen und ist keine amtliche Warnung.
 
+## Änderungen in Version 0.5
+
+Ein Klick auf „Mastertac“ im Versionshinweis öffnet die Releases des
+ursprünglichen KDE-Widgets. Installations- und Updateanleitung verweisen auf
+das aktuelle Release.
+
 ## Änderung in Version 0.4
 
 Im Hauptfenster wird unten links die Versionsanzeige mit Fork-Hinweis angezeigt.
@@ -71,17 +77,18 @@ gnome-extensions pack gnome-extension \
   --out-dir . \
   --force
 mv 'tuxwetter@tuxwetter.ch.shell-extension.zip' \
-  'tuxwetter@tuxwetter.ch-v0.4.shell-extension.zip'
+  'tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip'
 ```
 
 Für Installation oder Update wird das ZIP von der
-[GitHub-Releases-Seite](https://github.com/19nkn80/Tux-Wetter-Gnome/releases)
-heruntergeladen:
+[Seite des aktuellen Releases (Latest Release)](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest)
+unter „Assets“ heruntergeladen. Für v0.5 lautet der Installationsbefehl:
 
 ```sh
-gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.4.shell-extension.zip"
+gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip"
 ```
 
+Bei einer neueren Version die Versionsnummer im Dateinamen entsprechend ändern.
 Danach unter Wayland ab- und wieder anmelden, damit GNOME das Paket einliest.
 Bei einer Neuinstallation die Extension anschliessend aktivieren:
 
@@ -97,8 +104,20 @@ Manager oder mit:
 gnome-extensions prefs tuxwetter@tuxwetter.ch
 ```
 
-Ältere Installationen müssen die umgestellte Version 0.4 einmal manuell
-installieren; danach funktionieren Updates mit den versionierten ZIP-Dateien.
+### Manuelles Update von Version 0.2
+
+Version 0.2 und ältere Ausgaben von 0.4 erkennen den neuen ZIP-Dateinamen nicht.
+Lade deshalb das
+Installations-ZIP des [aktuellen Releases (Latest Release)](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest)
+unter „Assets“ in `Downloads` herunter und führe für v0.5 im Terminal aus:
+
+```sh
+gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip"
+```
+
+Bei einer neueren Version die Versionsnummer im Dateinamen anpassen. Danach
+ab- und wieder anmelden. Einstellungen und Orte bleiben erhalten; zukünftige
+Updates prüfen das aktuelle Release und vergleichen die Versionsnummern.
 Bei neuen Releases werden ältere Installations-ZIPs von GitHub entfernt.
 
 Ortsnamen werden weiterhin über Open-Meteo gesucht.

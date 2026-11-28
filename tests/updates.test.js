@@ -37,6 +37,18 @@ const releaseWithAsset = {
 };
 assert(updateAsset(releaseWithAsset, '0.1')?.checksum === 'a'.repeat(64),
     'a newer release must include a verifiable installable asset');
+const nextRelease = {
+    ...releaseWithAsset,
+    tag_name: 'v0.5',
+    html_url: 'https://github.com/19nkn80/Tux-Wetter-Gnome/releases/tag/v0.5',
+    assets: [{
+        ...releaseWithAsset.assets[0],
+        name: 'tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip',
+        browser_download_url: 'https://github.com/19nkn80/Tux-Wetter-Gnome/releases/download/v0.5/tuxwetter%40tuxwetter.ch-v0.5.shell-extension.zip',
+    }],
+};
+assert(updateAsset(nextRelease, '0.4')?.version === '0.5',
+    'version 0.4 must detect the versioned 0.5 update');
 for (const asset of [
     {...releaseWithAsset.assets[0], browser_download_url: 'https://example.com/update.zip'},
     {...releaseWithAsset.assets[0], name: 'tuxwetter@tuxwetter.ch-v0.3.shell-extension.zip'},
