@@ -4,9 +4,13 @@ Diese GNOME-Shell-Erweiterung ist ein Fork des KDE-Plasma-Widgets
 **TuX-Wetter 1.5 von Mastertac**, angepasst für GNOME. Für aktuelle Bedingungen sowie Stunden- und
 Tagesvorhersagen sind mehrere Wetterdienste auswählbar; die Ortssuche verwendet
 Open-Meteo.
-Diese Ausgabe trägt die Release-Version **0.2**. Die Oberfläche und die
+Diese Ausgabe trägt die Release-Version **0.4**. Die Oberfläche und die
 mehrsprachigen Warntexte folgen der eingestellten Systemsprache (Deutsch oder
 Englisch).
+
+## Änderung in Version 0.4
+
+Im Hauptfenster wird unten links die Versionsanzeige mit Fork-Hinweis angezeigt.
 
 ## Voraussetzungen
 
@@ -174,14 +178,14 @@ Alternativ lässt sich das Release weiterhin manuell öffnen.
 Der Update-Check verwendet öffentliche GitHub-Releases; bei einem privaten
 Repository oder ohne veröffentlichtes Release meldet er, dass kein Release
 gefunden wurde. Ein veröffentlichtes Release braucht einen numerischen Tag,
-beispielsweise `v0.3`, und das installierbare ZIP als Asset.
+beispielsweise `v0.4`, und das installierbare ZIP als Asset.
 
 ## Ein Release erstellen
 
 Erzeuge das Paket mit dem obigen `gnome-extensions pack`-Befehl und veröffentliche
-es als Asset eines GitHub-Releases. Version 0.2 trägt den Tag `v0.2`.
+es als Asset eines GitHub-Releases. Version 0.4 trägt den Tag `v0.4`.
 Folgende Releases müssen einen höheren numerischen Tag erhalten, zum Beispiel
-`v0.3`. Der GitHub-Actions-Workflow veröffentlicht beim Push eines Versions-Tags
+`v0.5`. Der GitHub-Actions-Workflow veröffentlicht beim Push eines Versions-Tags
 das im Repository enthaltene ZIP als Release-Asset, nachdem er Paketinhalt und
 Versionsnummer gegen den Quellcode geprüft hat. Dafür muss GitHub Actions im
 Repository aktiviert sein. Zuvor das ZIP neu erzeugen und mit dem Quellcode

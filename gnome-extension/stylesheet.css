@@ -295,7 +295,8 @@
 }
 
 .tuxwetter-source,
-.tuxwetter-updated {
+.tuxwetter-updated,
+.tuxwetter-version {
   color: #c5c6e4;
   font-size: 0.76em;
 }
@@ -346,7 +347,8 @@
 .tuxwetter-card-light .tuxwetter-day-name,
 .tuxwetter-card-light .tuxwetter-day-precipitation,
 .tuxwetter-card-light .tuxwetter-source,
-.tuxwetter-card-light .tuxwetter-updated {
+.tuxwetter-card-light .tuxwetter-updated,
+.tuxwetter-card-light .tuxwetter-version {
   color: #555b73;
 }
 

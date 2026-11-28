@@ -1,6 +1,6 @@
 # TuX-Wetter für GNOME
 
-TuX-Wetter **0.2** ist eine native GNOME-Shell-Erweiterung für GNOME 50 unter
+TuX-Wetter **0.4** ist eine native GNOME-Shell-Erweiterung für GNOME 50 unter
 Ubuntu 26.04.1. Die Wetterkarte verwendet die originalen TuX-Wetter-Symbole, zeigt das aktuelle Wetter,
 gefühlt, Wind, Regenwahrscheinlichkeit, Luftfeuchtigkeit, sechs Stundenwerte, eine
 Fünf-Tage-Vorschau mit Temperaturspanne und Niederschlag sowie Sonnenzeiten und UV-Index.
@@ -36,6 +36,10 @@ den manuellen Export und Import bei (`scripts/tuxwetter-settings.sh`).
 Eine Stationsmessung der nächstgelegenen Wetterstation ist noch nicht
 integriert. Prognosewerte werden nicht als Messwerte ausgegeben. Der
 Windhinweis basiert auf vorhergesagten Böen und ist keine amtliche Warnung.
+
+## Änderung in Version 0.4
+
+Im Hauptfenster wird unten links die Versionsanzeige mit Fork-Hinweis angezeigt.
 
 ## Prüfen und paketieren
 

@@ -498,7 +498,7 @@ export default class TuxWetterExtension extends Extension {
             this._dwdWarningsPromise = this._requestText(
                 dwdWarningsUrl(),
                 {
-                    'User-Agent': 'TuXWetterGnome/0.2 (https://github.com/19nkn80/Tux-Wetter-Gnome)',
+                    'User-Agent': 'TuXWetterGnome/0.4 (https://github.com/19nkn80/Tux-Wetter-Gnome)',
                     'Accept-Language': isGerman() ? 'de' : 'en',
                 },
                 cancellable).catch(error => {
@@ -788,6 +788,9 @@ export default class TuxWetterExtension extends Extension {
             'preferences-system-symbolic', 'tuxwetter-footer-button',
             () => this.openPreferences(), text('Einstellungen', 'Preferences')));
         card.add_child(footer);
+        const version = this.metadata['version-name'] ?? String(this.metadata.version);
+        card.add_child(this._label(
+            `TuxWetter V${version} fork by TuxWetter from Mastertac`, 'tuxwetter-version'));
     }
 
     _addOfficialWarnings(card) {
