@@ -70,6 +70,8 @@ gnome-extensions pack gnome-extension \
   --extra-source=schemas \
   --out-dir . \
   --force
+mv 'tuxwetter@tuxwetter.ch.shell-extension.zip' \
+  'tuxwetter@tuxwetter.ch-v0.4.shell-extension.zip'
 ```
 
 Für Installation oder Update wird das ZIP von der
@@ -77,7 +79,7 @@ Für Installation oder Update wird das ZIP von der
 heruntergeladen:
 
 ```sh
-gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch.shell-extension.zip"
+gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.4.shell-extension.zip"
 ```
 
 Danach unter Wayland ab- und wieder anmelden, damit GNOME das Paket einliest.
@@ -94,6 +96,10 @@ Manager oder mit:
 ```sh
 gnome-extensions prefs tuxwetter@tuxwetter.ch
 ```
+
+Ältere Installationen müssen die umgestellte Version 0.4 einmal manuell
+installieren; danach funktionieren Updates mit den versionierten ZIP-Dateien.
+Bei neuen Releases werden ältere Installations-ZIPs von GitHub entfernt.
 
 Ortsnamen werden weiterhin über Open-Meteo gesucht.
 Die vollständigen Voraussetzungen und die Installationsanleitung stehen in der

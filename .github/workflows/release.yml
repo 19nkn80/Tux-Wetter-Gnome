@@ -24,7 +24,7 @@ jobs:
           from zipfile import ZipFile
 
           source = Path('gnome-extension')
-          archive = Path('tuxwetter@tuxwetter.ch.shell-extension.zip')
+          archive = Path(f"tuxwetter@tuxwetter.ch-{os.environ['RELEASE_TAG']}.shell-extension.zip")
           with ZipFile(archive) as package:
               metadata = json.loads(package.read('metadata.json'))
               if f"v{metadata['version-name']}" != os.environ['RELEASE_TAG']:
@@ -41,13 +41,52 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
+          archive="tuxwetter@tuxwetter.ch-${RELEASE_TAG}.shell-extension.zip"
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" \
-              'tuxwetter@tuxwetter.ch.shell-extension.zip' --clobber
+            gh release upload "$RELEASE_TAG" "$archive" --clobber
           else
-            gh release create "$RELEASE_TAG" \
-              'tuxwetter@tuxwetter.ch.shell-extension.zip' \
+            gh release create "$RELEASE_TAG" "$archive" \
               --verify-tag \
               --title "TuX-Wetter $RELEASE_TAG" \
               --notes "Das Installationspaket befindet sich unter „Assets“. Die Installations- und Updateanleitung steht in der README."
           fi
+      - name: Alte Installationspakete entfernen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+
+          tag = os.environ['RELEASE_TAG']
+          version_pattern = re.compile(r'v(\d+(?:\.\d+)*)')
+          match = version_pattern.fullmatch(tag)
+          if not match:
+              raise SystemExit(f'Ungültiger Release-Tag: {tag}')
+          current_version = tuple(map(int, match.group(1).split('.')))
+          current_name = f'tuxwetter@tuxwetter.ch-{tag}.shell-extension.zip'
+          asset_pattern = re.compile(
+              r'tuxwetter@tuxwetter\.ch(?:-v\d+(?:\.\d+)*)?\.shell-extension\.zip')
+          pages = json.loads(subprocess.check_output(
+              ['gh', 'api', '--paginate', '--slurp',
+               'repos/${{ github.repository }}/releases?per_page=100'], text=True))
+          for release in (release for page in pages for release in page):
+              release_match = version_pattern.fullmatch(release['tag_name'])
+              if not release_match:
+                  continue
+              release_version = tuple(map(int, release_match.group(1).split('.')))
+              if release_version > current_version:
+                  continue
+              for asset in release['assets']:
+                  name = asset['name']
+                  if (asset_pattern.fullmatch(name) and
+                          not (release['tag_name'] == tag and name == current_name)):
+                      print(f"Entferne {release['tag_name']}: {name}", flush=True)
+                      subprocess.run(
+                          ['gh', 'api', '--method', 'DELETE',
+                           f"repos/${{ github.repository }}/releases/assets/{asset['id']}"],
+                          check=True)
+          PY

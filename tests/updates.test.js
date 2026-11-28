@@ -25,12 +25,12 @@ assert(displayError(new SyntaxError('unexpected token')).startsWith('Technischer
 assert(releaseRequestHeaders('0.2')['User-Agent'].includes('TuXWetterGnome/0.2'),
     'GitHub requests must identify the installed extension version');
 const releaseWithAsset = {
-    tag_name: 'v0.2',
-    html_url: 'https://github.com/19nkn80/Tux-Wetter-Gnome/releases/tag/v0.2',
+    tag_name: 'v0.4',
+    html_url: 'https://github.com/19nkn80/Tux-Wetter-Gnome/releases/tag/v0.4',
     assets: [{
-        name: 'tuxwetter@tuxwetter.ch.shell-extension.zip',
+        name: 'tuxwetter@tuxwetter.ch-v0.4.shell-extension.zip',
         state: 'uploaded',
-        browser_download_url: 'https://github.com/19nkn80/Tux-Wetter-Gnome/releases/download/v0.2/tuxwetter%40tuxwetter.ch.shell-extension.zip',
+        browser_download_url: 'https://github.com/19nkn80/Tux-Wetter-Gnome/releases/download/v0.4/tuxwetter%40tuxwetter.ch-v0.4.shell-extension.zip',
         size: 1024,
         digest: `sha256:${'a'.repeat(64)}`,
     }],
@@ -39,6 +39,9 @@ assert(updateAsset(releaseWithAsset, '0.1')?.checksum === 'a'.repeat(64),
     'a newer release must include a verifiable installable asset');
 for (const asset of [
     {...releaseWithAsset.assets[0], browser_download_url: 'https://example.com/update.zip'},
+    {...releaseWithAsset.assets[0], name: 'tuxwetter@tuxwetter.ch-v0.3.shell-extension.zip'},
+    {...releaseWithAsset.assets[0], name: 'tuxwetter@tuxwetter.ch.shell-extension.zip'},
+    {...releaseWithAsset.assets[0], browser_download_url: 'https://github.com/19nkn80/Tux-Wetter-Gnome/releases/download/v0.3/tuxwetter%40tuxwetter.ch-v0.4.shell-extension.zip'},
     {...releaseWithAsset.assets[0], digest: null},
     {...releaseWithAsset.assets[0], size: 21 * 1024 * 1024},
 ]) {
@@ -50,7 +53,7 @@ for (const asset of [
     }
     assert(rejected, 'unsafe or unverifiable update assets must be rejected');
 }
-assert(updateAsset(releaseWithAsset, '0.2') === null,
+assert(updateAsset(releaseWithAsset, '0.4') === null,
     'the currently installed release must not trigger an update');
 validateInstalledMetadata({uuid: 'tuxwetter@tuxwetter.ch', 'version-name': '0.2'}, '0.2');
 for (const metadata of [

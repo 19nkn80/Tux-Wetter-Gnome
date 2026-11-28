@@ -7,7 +7,6 @@ import Soup from 'gi://Soup?version=3.0';
 
 import {compareVersions, newerRelease, RELEASE_API_URL} from './updates.js';
 
-const ASSET_NAME = 'tuxwetter@tuxwetter.ch.shell-extension.zip';
 const MAX_ASSET_SIZE = 20 * 1024 * 1024;
 const USER_AGENT = 'TuXWetterGnome (https://github.com/19nkn80/Tux-Wetter-Gnome)';
 
@@ -20,11 +19,12 @@ export function updateAsset(data, currentVersion) {
     if (!release)
         return null;
 
+    const assetName = `tuxwetter@tuxwetter.ch-${data.tag_name}.shell-extension.zip`;
     const asset = Array.isArray(data.assets)
-        ? data.assets.find(item => item.name === ASSET_NAME && item.state === 'uploaded')
+        ? data.assets.find(item => item.name === assetName && item.state === 'uploaded')
         : null;
     const prefix = `https://github.com/19nkn80/Tux-Wetter-Gnome/releases/download/${data.tag_name}/`;
-    if (!asset || ![prefix + ASSET_NAME, prefix + encodeURIComponent(ASSET_NAME)]
+    if (!asset || ![prefix + assetName, prefix + encodeURIComponent(assetName)]
         .includes(asset.browser_download_url))
         throw new Error('Das installierbare ZIP fehlt im GitHub-Release.');
     if (!Number.isSafeInteger(asset.size) || asset.size <= 0 || asset.size > MAX_ASSET_SIZE)

@@ -132,18 +132,20 @@ gnome-extensions pack gnome-extension \
   --extra-source=schemas \
   --out-dir . \
   --force
+mv 'tuxwetter@tuxwetter.ch.shell-extension.zip' \
+  'tuxwetter@tuxwetter.ch-v0.4.shell-extension.zip'
 ```
 
 ## Von GitHub installieren oder aktualisieren
 
 1. Öffne die [TuX-Wetter-Releases](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest).
-2. Lade unter „Assets“ die Datei `tuxwetter@tuxwetter.ch.shell-extension.zip`
+2. Lade unter „Assets“ die Datei `tuxwetter@tuxwetter.ch-v0.4.shell-extension.zip`
    herunter. Das von GitHub angebotene Quellcode-ZIP ist kein installierbares
    Erweiterungspaket.
 3. Installiere das Paket (bei einem anderen Download-Ort den Pfad anpassen):
 
 ```sh
-gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch.shell-extension.zip"
+gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.4.shell-extension.zip"
 ```
 
 Melde dich danach unter Wayland ab und wieder an, damit GNOME die installierte
@@ -162,6 +164,9 @@ gnome-extensions prefs tuxwetter@tuxwetter.ch
 Wähle dort den Wetterdienst und suche deinen Ort. Zum Aktualisieren denselben
 Installationsbefehl mit dem neu heruntergeladenen ZIP ausführen und danach
 ab- und wieder anmelden. Einstellungen und Orte bleiben dabei erhalten.
+Bei einer älteren Installation mit dem bisherigen Update-ZIP-Namen muss die
+umgestellte Version 0.4 einmal manuell wie oben installiert werden. Danach
+funktioniert die Updateprüfung mit den versionierten ZIP-Dateien.
 
 TuX-Wetter prüft nach dem Start und anschließend täglich im Hintergrund auf
 GitHub, ob eine neuere Version verfügbar ist. Ist der Bildschirm gesperrt,
@@ -189,7 +194,11 @@ Folgende Releases müssen einen höheren numerischen Tag erhalten, zum Beispiel
 das im Repository enthaltene ZIP als Release-Asset, nachdem er Paketinhalt und
 Versionsnummer gegen den Quellcode geprüft hat. Dafür muss GitHub Actions im
 Repository aktiviert sein. Zuvor das ZIP neu erzeugen und mit dem Quellcode
-committen.
+committen; bei einer neuen Version den Dateinamen und Installationsbefehl
+entsprechend anpassen und das bisherige ZIP aus dem Repository entfernen. Nach
+dem Hochladen entfernt der Workflow ältere TuX-Wetter-Installations-ZIPs aus
+den GitHub-Releases. GitHubs automatisch erzeugte Quellcode-Archive bleiben
+erhalten.
 
 ## Inhalt
 
