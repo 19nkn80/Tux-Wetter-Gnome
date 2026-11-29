@@ -31,6 +31,7 @@ libadwaita werden für das Einstellungsfenster verwendet.
 glib-compile-schemas --strict --dry-run gnome-extension/schemas
 gjs -m tests/weather.test.js
 gjs -m tests/update.test.js
+gjs -m tests/render.test.js
 gnome-extensions pack gnome-extension \
   --extra-source=weather.js \
   --extra-source=update.js \

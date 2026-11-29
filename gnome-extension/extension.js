@@ -430,12 +430,14 @@ export default class TuxWetterExtension extends Extension {
         if (places.length > 1) {
             const index = this._placeIndex(places);
             header.add_child(this._iconButton(
-                'go-previous-symbolic', 'tuxwetter-place-arrow', () => this._cyclePlace(-1)));
+                'go-previous-symbolic', 'tuxwetter-place-arrow', () => this._cyclePlace(-1),
+                text('Vorheriger Ort', 'Previous location')));
             header.add_child(this._label(
                 index < 0 ? `– / ${places.length}` : `${index + 1} / ${places.length}`,
                 'tuxwetter-place-count'));
             header.add_child(this._iconButton(
-                'go-next-symbolic', 'tuxwetter-place-arrow', () => this._cyclePlace(1)));
+                'go-next-symbolic', 'tuxwetter-place-arrow', () => this._cyclePlace(1),
+                text('Nächster Ort', 'Next location')));
         }
         card.add_child(header);
 
