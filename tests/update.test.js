@@ -27,6 +27,11 @@ assert(compareVersions('0.1', '0.2') < 0, 'older versions must not be offered');
 assert(updateCandidate(metadata, '0.1', uuid, '46') === '0.2', 'new version must be offered');
 assert(updateCandidate(metadata, '0.2', uuid, '46') === null, 'installed version must not be offered');
 assert(updateCandidate(metadata, '0.3', uuid, '46') === null, 'downgrades must not be offered');
+const releaseMetadata = {...metadata, 'version-name': '0.5'};
+assert(updateCandidate(releaseMetadata, '0.4', uuid, '46') === '0.5',
+    'version 0.5 must be offered to version 0.4');
+assert(updateCandidate(releaseMetadata, '0.5', uuid, '46') === null,
+    'version 0.5 must not be offered to itself');
 assertThrows(() => compareVersions('0.2-beta', '0.1'), 'invalid versions must be rejected');
 assertThrows(() => updateCandidate({...metadata, uuid: 'other'}, '0.1', uuid, '46'),
     'a different extension must be rejected');

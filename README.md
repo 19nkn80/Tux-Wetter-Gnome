@@ -10,7 +10,10 @@ Sie ist ein Fork von `tux-wetter-1.5-kde_widget` von Mastertac.
 Die Updatefunktion wurde komplett überarbeitet: Sie verwendet jetzt den Ordner
 `latest-release` mit versioniertem Installationspaket. Die manuelle Updateprüfung
 befindet sich in den Einstellungen. Der Name Mastertac auf der Wetterkarte
-verlinkt zu den Releases des ursprünglichen Projekts.
+verlinkt zu den Releases des ursprünglichen Projekts. Die Ortssuche und
+Standortübernahme sind untereinander angeordnet; bei einer neuen Suche werden
+der Suchbegriff und vorherige Treffer zurückgesetzt. Ortsänderungen lösen
+eine gebündelte Wetteraktualisierung aus.
 
 ## Voraussetzungen
 

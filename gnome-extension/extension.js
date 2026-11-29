@@ -78,13 +78,22 @@ export default class TuxWetterExtension extends Extension {
         this._settingsChangedId = this._settings.connect('changed', (_settings, key) => {
             if (key === 'update-check-request') {
                 this._checkForUpdates(true);
-            } else if (key === 'latitude' || key === 'longitude') {
+            } else if (key === 'latitude' || key === 'longitude' || key === 'location-name') {
                 this._forecast = null;
+                this._error = null;
                 this._lastUpdated = null;
                 this._retryCount = 0;
-                this._refresh();
-            } else if (key === 'location-name') {
-                this._refresh();
+                if (!this._locationRefreshTimeout) {
+                    this._requestSerial++;
+                    this._cancellable?.cancel();
+                    this._render();
+                    this._locationRefreshTimeout = GLib.idle_add(
+                        GLib.PRIORITY_DEFAULT_IDLE, () => {
+                            this._locationRefreshTimeout = 0;
+                            this._refresh();
+                            return GLib.SOURCE_REMOVE;
+                        });
+                }
             } else {
                 this._render();
                 if (key === 'update-interval')
@@ -128,6 +137,10 @@ export default class TuxWetterExtension extends Extension {
         this._requestSerial++;
         this._cancellable?.cancel();
         this._session?.abort();
+        if (this._locationRefreshTimeout) {
+            GLib.source_remove(this._locationRefreshTimeout);
+            this._locationRefreshTimeout = 0;
+        }
         if (this._settingsChangedId) {
             this._settings.disconnect(this._settingsChangedId);
             this._settingsChangedId = 0;

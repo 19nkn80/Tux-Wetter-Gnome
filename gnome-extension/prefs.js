@@ -45,33 +45,53 @@ export default class TuxWetterPreferences extends ExtensionPreferences {
         });
 
         const searchRow = new Adw.EntryRow({title: text('Ort suchen', 'Search for a place')});
+        locationGroup.add(searchRow);
+
+        const searchButtonRow = new Adw.ActionRow({
+            title: text('Ort suchen', 'Search for a place'),
+        });
         const searchButton = new Gtk.Button({
             label: text('Suchen', 'Search'),
             valign: Gtk.Align.CENTER,
         });
-        searchRow.add_suffix(searchButton);
-        searchRow.activatable_widget = searchButton;
-        locationGroup.add(searchRow);
+        searchButtonRow.add_suffix(searchButton);
+        searchButtonRow.activatable_widget = searchButton;
+        locationGroup.add(searchButtonRow);
 
-        const searchStatus = new Adw.ActionRow();
+        const searchStatus = new Adw.ActionRow({
+            title: text('Suchstatus', 'Search status'),
+            subtitle: text('Suchbegriff eingeben und Suche starten.',
+                'Enter a place and start the search.'),
+        });
         locationGroup.add(searchStatus);
         const resultsGroup = new Adw.PreferencesGroup({title: text('Suchergebnisse', 'Search results')});
 
+        const selectedGroup = new Adw.PreferencesGroup({
+            title: text('Standort übernehmen', 'Apply a location'),
+            description: text(
+                'Suchtreffer auswählen oder Ortsdaten manuell eingeben.',
+                'Select a search result or enter place details manually.'),
+        });
         const name = new Adw.EntryRow({title: text('Angezeigter Ortsname', 'Displayed place name')});
         const latitude = new Adw.EntryRow({title: text('Breitengrad', 'Latitude')});
         const longitude = new Adw.EntryRow({title: text('Längengrad', 'Longitude')});
         name.text = settings.get_string('location-name');
         latitude.text = String(settings.get_double('latitude'));
         longitude.text = String(settings.get_double('longitude'));
-        locationGroup.add(name);
-        locationGroup.add(latitude);
-        locationGroup.add(longitude);
+        selectedGroup.add(name);
+        selectedGroup.add(latitude);
+        selectedGroup.add(longitude);
 
-        const saveRow = new Adw.ActionRow();
-        const saveLocation = new Gtk.Button({label: text('Standort übernehmen', 'Apply location')});
+        const saveRow = new Adw.ActionRow({
+            title: text('Ausgewählten Standort übernehmen', 'Apply selected location'),
+        });
+        const saveLocation = new Gtk.Button({
+            label: text('Übernehmen', 'Apply'),
+            valign: Gtk.Align.CENTER,
+        });
         saveRow.add_suffix(saveLocation);
         saveRow.activatable_widget = saveLocation;
-        locationGroup.add(saveRow);
+        selectedGroup.add(saveRow);
 
         const savedGroup = new Adw.PreferencesGroup({
             title: text('Gespeicherte Orte', 'Saved locations'),
@@ -183,6 +203,7 @@ export default class TuxWetterPreferences extends ExtensionPreferences {
 
         page.add(locationGroup);
         page.add(resultsGroup);
+        page.add(selectedGroup);
         page.add(savedGroup);
         page.add(displayGroup);
         page.add(updateGroup);
@@ -293,6 +314,7 @@ export default class TuxWetterPreferences extends ExtensionPreferences {
                     'Enter at least two characters.');
                 return;
             }
+            searchRow.text = '';
             const message = Soup.Message.new('GET', url);
             const cancellable = searchCancellable;
             session.send_and_read_async(
