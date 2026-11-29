@@ -34,3 +34,8 @@ export function updateCommit(data) {
         throw new Error('GitHub returned an invalid commit identifier');
     return data.sha;
 }
+
+export function updatePackageName(version) {
+    compareVersions(version, version);
+    return `tuxwetter@tuxwetter.ch-v${version}.shell-extension.zip`;
+}

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 R.Bruns
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import {compareVersions, updateCandidate, updateCommit} from '../gnome-extension/update.js';
+import {compareVersions, updateCandidate, updateCommit, updatePackageName} from '../gnome-extension/update.js';
 
 function assert(condition, message) {
     if (!condition)
@@ -36,5 +36,9 @@ assertThrows(() => updateCandidate({...metadata, 'version-name': undefined}, '0.
     'missing version names must be rejected');
 assert(updateCommit({sha: 'a'.repeat(40)}) === 'a'.repeat(40), 'valid commit must be accepted');
 assertThrows(() => updateCommit({sha: '../Zorin181'}), 'invalid commit must be rejected');
+assert(updatePackageName('0.5') === 'tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip',
+    'package name must contain the version');
+assertThrows(() => updatePackageName('../0.5'), 'unsafe package versions must be rejected');
+assertThrows(() => updatePackageName('0.5-beta'), 'unsupported package versions must be rejected');
 
 print('update tests passed');

@@ -16,11 +16,12 @@ import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {conditionForCode, forecastUrl, iconForCode, parseForecast} from './weather.js';
-import {updateCandidate, updateCommit} from './update.js';
+import {updateCandidate, updateCommit, updatePackageName} from './update.js';
 
 const UPDATE_API = 'https://api.github.com/repos/19nkn80/Tux-Wetter-Gnome/commits/Zorin181';
 const UPDATE_RAW = 'https://raw.githubusercontent.com/19nkn80/Tux-Wetter-Gnome';
-const UPDATE_PACKAGE = 'tuxwetter@tuxwetter.ch.shell-extension.zip';
+const UPDATE_DIRECTORY = 'latest-release';
+const ORIGINAL_RELEASES = 'https://github.com/Mastertac2000/tux-wetter/releases';
 
 function isGerman() {
     return GLib.get_language_names()[0]?.startsWith('de') ?? false;
@@ -75,7 +76,9 @@ export default class TuxWetterExtension extends Extension {
                 this._render();
         });
         this._settingsChangedId = this._settings.connect('changed', (_settings, key) => {
-            if (key === 'latitude' || key === 'longitude') {
+            if (key === 'update-check-request') {
+                this._checkForUpdates(true);
+            } else if (key === 'latitude' || key === 'longitude') {
                 this._forecast = null;
                 this._lastUpdated = null;
                 this._retryCount = 0;
@@ -180,7 +183,7 @@ export default class TuxWetterExtension extends Extension {
             const commit = updateCommit(JSON.parse(decoder.decode(
                 await this._downloadUpdateFile(UPDATE_API))));
             const metadata = JSON.parse(decoder.decode(await this._downloadUpdateFile(
-                `${UPDATE_RAW}/${commit}/gnome-extension/metadata.json`)));
+                `${UPDATE_RAW}/${commit}/${UPDATE_DIRECTORY}/metadata.json`)));
             const version = updateCandidate(metadata, this.metadata['version-name'],
                 this.uuid, Config.PACKAGE_VERSION.split('.')[0]);
             if (version && !cancellable.is_cancelled())
@@ -245,11 +248,13 @@ export default class TuxWetterExtension extends Extension {
         let packageFile = null;
         let processStarted = false;
         try {
-            const data = await this._downloadUpdateFile(`${UPDATE_RAW}/${commit}/${UPDATE_PACKAGE}`);
+            const packageName = updatePackageName(version);
+            const data = await this._downloadUpdateFile(
+                `${UPDATE_RAW}/${commit}/${UPDATE_DIRECTORY}/${packageName}`);
             if (cancellable.is_cancelled())
                 return;
             directory = Gio.File.new_for_path(GLib.dir_make_tmp('tuxwetter-update-XXXXXX'));
-            packageFile = directory.get_child(UPDATE_PACKAGE);
+            packageFile = directory.get_child(packageName);
             packageFile.replace_contents(data, null, false,
                 Gio.FileCreateFlags.PRIVATE, null);
             const process = Gio.Subprocess.new(
@@ -462,17 +467,20 @@ export default class TuxWetterExtension extends Extension {
         card.add_child(footer);
 
         const info = new St.BoxLayout({style_class: 'tuxwetter-info'});
-        const attribution = this._label(
-            `TuX-Wetter ${this.metadata['version-name']} · Fork: Mastertac (tux-wetter-1.5-kde_widget)`,
-            'tuxwetter-source');
-        attribution.x_expand = true;
-        info.add_child(attribution);
+        info.add_child(this._label(
+            `TuX-Wetter ${this.metadata['version-name']} · Fork: `, 'tuxwetter-source'));
         info.add_child(this._createButton(
-            text('Auf Updates prüfen', 'Check for updates'),
-            'tuxwetter-update-button', () => {
-                this._button.menu.close();
-                this._checkForUpdates(true);
-            }));
+            'Mastertac', 'tuxwetter-link', () => {
+                try {
+                    Gio.AppInfo.launch_default_for_uri(ORIGINAL_RELEASES, global.create_app_launch_context(0, -1));
+                } catch (error) {
+                    console.error(`TuX-Wetter: Could not open link: ${error.message}`);
+                    Main.notifyError('TuX-Wetter', text(
+                        `Link konnte nicht geöffnet werden: ${error.message}`,
+                        `Could not open link: ${error.message}`));
+                }
+            }, text('Mastertac-Releases öffnen', 'Open Mastertac releases')));
+        info.add_child(this._label(' (tux-wetter-1.5-kde_widget)', 'tuxwetter-source'));
         card.add_child(info);
     }
 

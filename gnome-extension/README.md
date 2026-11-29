@@ -5,7 +5,8 @@ gefühlt, Wind, Regenwahrscheinlichkeit, Luftfeuchtigkeit, sechs Stundenwerte, e
 Fünf-Tage-Vorschau mit Temperaturspanne und Niederschlag sowie Sonnenzeiten und UV-Index.
 Orte lassen sich über die Open-Meteo-Geocodierung suchen und speichern; Farbschema,
 Temperatureinheit und Aktualisierungsintervall sind einstellbar.
-Die Erweiterung ist ein Fork von `tux-wetter-1.5-kde_widget` von Mastertac;
+Die Erweiterung ist ein Fork von `tux-wetter-1.5-kde_widget` von
+[Mastertac](https://github.com/Mastertac2000/tux-wetter/releases);
 Versionsnummer und Herkunft stehen auf der Wetterkarte.
 
 Noch nicht portiert sind weitere Wetteranbieter, amtliche Warnungen, Luftqualität und Pollen,
@@ -23,13 +24,16 @@ gnome-extensions pack gnome-extension \
   --extra-source=update.js \
   --extra-source=LICENSE \
   --extra-source=icons \
-  --out-dir .
+  --out-dir latest-release --force
+mv latest-release/tuxwetter@tuxwetter.ch.shell-extension.zip \
+  latest-release/tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip
+cp gnome-extension/metadata.json latest-release/metadata.json
 ```
 
 Zur Installation und Aktivierung kann das erzeugte Paket verwendet werden:
 
 ```sh
-gnome-extensions install --force ./tuxwetter@tuxwetter.ch.shell-extension.zip
+gnome-extensions install --force ./latest-release/tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip
 gnome-extensions enable tuxwetter@tuxwetter.ch
 ```
 
@@ -44,10 +48,14 @@ gnome-extensions prefs tuxwetter@tuxwetter.ch
 
 Wetterdaten und Ortsnamen werden direkt von Open-Meteo abgerufen.
 
-Die Erweiterung prüft beim Start und danach täglich auf Updates im GitHub-Branch
-`Zorin181`. Ein Update wird erst nach Bestätigung im Dialog installiert; eine
+Die Updatefunktion wurde in Version 0.5 komplett überarbeitet. Sie prüft beim
+Start und danach täglich den Ordner `latest-release` im GitHub-Branch
+`Zorin181` und lädt Metadaten und versioniertes ZIP aus demselben Commit.
+Ein Update wird erst nach Bestätigung im Dialog installiert; eine
 abgelehnte Version wird bei der nächsten Prüfung wieder angeboten. Fehler werden
 angezeigt und protokolliert. Das Neuladen der GNOME-Sitzung erfolgt nicht
 automatisch.
-Über **Auf Updates prüfen** auf der Wetterkarte kann die Prüfung auch manuell
-gestartet werden. Ist keine neuere Version verfügbar, erscheint eine Meldung.
+Über **Einstellungen → Programm-Updates → Auf Updates prüfen** kann die aktive
+Erweiterung die Prüfung auch manuell starten. Ist keine neuere Version
+verfügbar, erscheint eine Meldung. Version 0.2 muss einmalig manuell auf 0.5
+aktualisiert werden, da ihr bisheriger ZIP-Dateiname nicht mehr bereitsteht.

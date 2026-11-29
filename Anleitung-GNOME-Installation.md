@@ -41,7 +41,7 @@ ohne vorher dessen Dokumentation zu beachten.
 
 ## 2. Installationsdatei herunterladen
 
-Die Datei [TuX-Wetter für GNOME 0.2](https://raw.githubusercontent.com/19nkn80/Tux-Wetter-Gnome/dccaa24f6ad0ac65848d17879a143dd61881b04d/tuxwetter%40tuxwetter.ch.shell-extension.zip)
+Die Datei [TuX-Wetter für GNOME 0.5](https://raw.githubusercontent.com/19nkn80/Tux-Wetter-Gnome/Zorin181/latest-release/tuxwetter%40tuxwetter.ch-v0.5.shell-extension.zip)
 ist das fertige GNOME-Installationspaket. Falls du die Datei bereits mit
 dieser Anleitung erhalten hast, kannst du direkt zu Schritt 3 gehen.
 
@@ -49,11 +49,11 @@ Alternativ kannst du sie im Terminal in deinem persönlichen Ordner herunterlade
 
 ```sh
 cd ~
-curl -fL 'https://raw.githubusercontent.com/19nkn80/Tux-Wetter-Gnome/dccaa24f6ad0ac65848d17879a143dd61881b04d/tuxwetter%40tuxwetter.ch.shell-extension.zip' -o tuxwetter@tuxwetter.ch.shell-extension.zip
+curl -fL 'https://raw.githubusercontent.com/19nkn80/Tux-Wetter-Gnome/Zorin181/latest-release/tuxwetter%40tuxwetter.ch-v0.5.shell-extension.zip' -o tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip
 ```
 
 Falls `curl` fehlt, installiere es unter Zorin OS bzw. Ubuntu mit
-`sudo apt install curl`. Der Link lädt gezielt Version 0.2 herunter;
+`sudo apt install curl`. Der Link lädt Version 0.5 herunter;
 spätere Versionen werden über die Updatefunktion angeboten.
 
 ## 3. ZIP installieren
@@ -61,19 +61,21 @@ spätere Versionen werden über die Updatefunktion angeboten.
 Wenn du den Terminal-Download aus Schritt 2 verwendet hast, führe aus:
 
 ```sh
-gnome-extensions install --force "$HOME/tuxwetter@tuxwetter.ch.shell-extension.zip"
+gnome-extensions install --force "$HOME/tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip"
 ```
 
 Wenn du stattdessen die heruntergeladene Datei
-`tuxwetter@tuxwetter.ch.shell-extension.zip` verwendest, öffne im Dateimanager
+`tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip` verwendest, öffne im Dateimanager
 den Ordner mit der Datei, wähle **Im Terminal öffnen** und führe aus:
 
 ```sh
-gnome-extensions install --force ./tuxwetter@tuxwetter.ch.shell-extension.zip
+gnome-extensions install --force ./tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip
 ```
 
 `--force` ersetzt eine bereits installierte Version. Für eine Installation
 im eigenen Benutzerkonto ist kein `sudo` notwendig.
+Der Umstieg von Version 0.2 auf 0.5 muss einmalig auf diesem Weg erfolgen,
+da die alte Updatefunktion den neuen ZIP-Dateinamen noch nicht kennt.
 
 ## 4. Aktivieren und anmelden
 
@@ -105,17 +107,13 @@ erscheinen. Ein Klick öffnet die Wetterkarte.
 
 ## Updates
 
-Die Wetterkarte zeigt die installierte Versionsnummer. TuX-Wetter prüft kurz
-nach dem Start und danach täglich auf GitHub, ob eine neuere Version verfügbar
-ist. Mit **Auf Updates prüfen** kannst du die Prüfung auch selbst starten.
+Die Wetterkarte zeigt die installierte Versionsnummer. Die in Version 0.5
+komplett überarbeitete Updatefunktion prüft kurz nach dem Start und danach
+täglich den Ordner `latest-release` auf GitHub. Unter **Einstellungen →
+Programm-Updates → Auf Updates prüfen** kannst du die Prüfung selbst starten.
 Ein Update wird nur installiert, wenn du im Dialog **Update** auswählst;
 **Abbrechen** installiert nichts. Nach einer Installation musst du dich
 gegebenenfalls ab- und wieder anmelden.
-
-**Test mit Version 0.1:** Wenn du die Updatefunktion testen möchtest,
-installiere nicht vorher das 0.2-Paket aus dieser Anleitung. Verwende deine
-lokal vorbereitete 0.1, melde dich nach deren Installation neu an und starte
-die Prüfung. Dann sollte 0.2 angeboten werden.
 
 ## Falls etwas nicht funktioniert
 

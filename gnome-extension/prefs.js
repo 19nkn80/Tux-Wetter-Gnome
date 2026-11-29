@@ -137,10 +137,55 @@ export default class TuxWetterPreferences extends ExtensionPreferences {
         });
         displayGroup.add(intervalRow);
 
+        const updateGroup = new Adw.PreferencesGroup({
+            title: text('Programm-Updates', 'Application updates'),
+        });
+        const updateRow = new Adw.ActionRow({
+            title: text('Auf Updates prüfen', 'Check for updates'),
+            subtitle: text('Das Ergebnis erscheint als GNOME-Mitteilung.',
+                'The result appears as a GNOME notification.'),
+        });
+        const updateButton = new Gtk.Button({
+            label: text('Prüfen', 'Check'),
+            valign: Gtk.Align.CENTER,
+        });
+        updateRow.add_suffix(updateButton);
+        updateRow.activatable_widget = updateButton;
+        updateGroup.add(updateRow);
+        updateButton.connect('clicked', () => {
+            updateButton.sensitive = false;
+            Gio.DBus.session.call(
+                'org.gnome.Shell.Extensions', '/org/gnome/Shell/Extensions',
+                'org.gnome.Shell.Extensions', 'GetExtensionInfo',
+                new GLib.Variant('(s)', [this.uuid]), new GLib.VariantType('(a{sv})'),
+                Gio.DBusCallFlags.NONE, -1, null, (connection, result) => {
+                    updateButton.sensitive = true;
+                    try {
+                        const [info] = connection.call_finish(result).deep_unpack();
+                        if (info.state?.deep_unpack() !== 1)
+                            throw new Error(text('Die Erweiterung ist nicht aktiv.',
+                                'The extension is not active.'));
+                        if (info['version-name']?.deep_unpack() !== this.metadata['version-name'])
+                            throw new Error(text('Bitte ab- und wieder anmelden, um die neue Version zu laden.',
+                                'Log out and back in to load the new version.'));
+                        if (!settings.set_uint('update-check-request',
+                            (settings.get_uint('update-check-request') + 1) % 4294967296))
+                            throw new Error('Could not save update check request');
+                        updateRow.subtitle = text('Prüfung angefordert. Das Ergebnis erscheint als GNOME-Mitteilung.',
+                            'Check requested. The result appears as a GNOME notification.');
+                    } catch (error) {
+                        console.error(`TuX-Wetter: Could not request update check: ${error.message}`);
+                        updateRow.subtitle = text(`Updateprüfung fehlgeschlagen: ${error.message}`,
+                            `Update check failed: ${error.message}`);
+                    }
+                });
+        });
+
         page.add(locationGroup);
         page.add(resultsGroup);
         page.add(savedGroup);
         page.add(displayGroup);
+        page.add(updateGroup);
         window.add(page);
 
         const session = new Soup.Session();
