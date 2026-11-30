@@ -7,6 +7,15 @@ Fünf-Tage-Vorschau mit Temperaturspanne und Niederschlag sowie Sonnenzeiten und
 Es handelt sich um einen GNOME-Fork des KDE-Widgets **TuX-Wetter 1.5 von
 Mastertac**. Die Oberfläche und mehrsprachigen Warntexte folgen der eingestellten
 Systemsprache (Deutsch oder Englisch).
+Wetterwerte und Bedienelemente besitzen Vorlesebeschriftungen für Orca;
+Tagesvorhersagen lassen sich mit Eingabe oder Leertaste öffnen und schließen.
+Bei deutscher Systemsprache kann die Wetterübersicht zusätzlich über eine
+eigene Schaltfläche mit Piper vorgelesen werden. Sie benötigt Piper unter
+`~/.local/share/piper-venv/bin/piper`, die Stimme
+`de_DE-thorsten_cc0-medium` mit JSON-Konfiguration unter
+`~/.local/share/piper-voices/` und `pw-play` für PipeWire. Piper und Stimme
+werden nicht automatisch installiert. Die Funktion arbeitet unabhängig von
+Speech Dispatcher und Orca.
 Orte lassen sich über die Open-Meteo-Geocodierung suchen und speichern; Farbschema,
 Temperatureinheit und Aktualisierungsintervall sind einstellbar.
 Die Erweiterung prüft im Hintergrund und in den Einstellungen auf neue
@@ -54,6 +63,7 @@ Im Projektordner:
 ```sh
 glib-compile-schemas --strict --dry-run gnome-extension/schemas
 gjs -m tests/weather.test.js
+gjs -m tests/speech.test.js
 gjs -m tests/updates.test.js
 gjs -m tests/providers.test.js
 gjs -m tests/warnings.test.js
@@ -68,6 +78,7 @@ gnome-extensions pack gnome-extension \
   --extra-source=ui-language.js \
   --extra-source=background-update.js \
   --extra-source=update-service.js \
+  --extra-source=speech.js \
   --extra-source=supplementary.js \
   --extra-source=updates.js \
   --extra-source=stylesheet.css \

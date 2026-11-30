@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import Clutter from 'gi://Clutter';
+import Atk from 'gi://Atk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
@@ -12,7 +13,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {conditionForCode, iconForCode} from './weather.js';
+import {accessibleDayForecast, conditionForCode, formatTemperature, iconForCode} from './weather.js';
 import {
     forecastRequest,
     parseProviderForecast,
@@ -33,6 +34,7 @@ import {IP_LOCATION_URL, parseIpLocation} from './location.js';
 import {displayError} from './errors.js';
 import {isGerman, text} from './ui-language.js';
 import {BackgroundUpdates} from './background-update.js';
+import {piperCommand, playbackCommand, weatherAnnouncement} from './speech.js';
 import {
     airQualityLevel,
     airQualityRequestUrl,
@@ -42,11 +44,6 @@ import {
     parsePrecipitation15,
     precipitation15RequestUrl,
 } from './supplementary.js';
-
-function formatTemperature(value, fahrenheit) {
-    const converted = fahrenheit ? value * 9 / 5 + 32 : value;
-    return `${Math.round(converted)}°${fahrenheit ? 'F' : 'C'}`;
-}
 
 function shortDay(date) {
     const localDate = new Date(`${date}T12:00:00`);
@@ -67,6 +64,10 @@ export default class TuxWetterExtension extends Extension {
         this._retryCount = 0;
         this._forecast = null;
         this._selectedForecastDate = null;
+        this._focusForecastDate = null;
+        this._focusUnit = null;
+        this._speechProcess = null;
+        this._speechButton = null;
         this._error = null;
         this._lastUpdated = null;
         this._warningResults = new Map();
@@ -155,6 +156,7 @@ export default class TuxWetterExtension extends Extension {
     }
 
     disable() {
+        this._stopSpeech();
         this._backgroundUpdates?.stop();
         this._backgroundUpdates = null;
         if (this._refreshTimeout) {
@@ -677,8 +679,14 @@ export default class TuxWetterExtension extends Extension {
         if (forecast) {
             this._temperature.text = formatTemperature(forecast.temperature, fahrenheit);
             this._icon.gicon = this._weatherGicon(iconForCode(forecast.code, forecast.isDay));
+            const condition = conditionForCode(forecast.code, forecast.isDay, isGerman());
+            this._button.accessible_name =
+                `TuX-Wetter, ${location}, ${condition}, ${this._temperature.text}`;
         } else {
             this._temperature.text = '—°';
+            this._button.accessible_name = text(
+                `TuX-Wetter, ${location}, Wetterdaten nicht verfügbar`,
+                `TuX-Wetter, ${location}, weather data unavailable`);
         }
 
         const menu = this._button.menu;
@@ -710,12 +718,14 @@ export default class TuxWetterExtension extends Extension {
         if (places.length > 1) {
             const index = this._placeIndex(places);
             header.add_child(this._iconButton(
-                'go-previous-symbolic', 'tuxwetter-place-arrow', () => this._cyclePlace(-1)));
+                'go-previous-symbolic', 'tuxwetter-place-arrow', () => this._cyclePlace(-1),
+                text('Vorheriger Ort', 'Previous location')));
             header.add_child(this._label(
                 index < 0 ? `– / ${places.length}` : `${index + 1} / ${places.length}`,
                 'tuxwetter-place-count'));
             header.add_child(this._iconButton(
-                'go-next-symbolic', 'tuxwetter-place-arrow', () => this._cyclePlace(1)));
+                'go-next-symbolic', 'tuxwetter-place-arrow', () => this._cyclePlace(1),
+                text('Nächster Ort', 'Next location')));
         }
         card.add_child(header);
 
@@ -774,6 +784,15 @@ export default class TuxWetterExtension extends Extension {
             text('Datenquelle öffnen', 'Open data source'));
         source.x_expand = true;
         footer.add_child(source);
+        this._speechButton = null;
+        if (isGerman()) {
+            this._speechButton = this._iconButton(
+                this._speechProcess ? 'media-playback-stop-symbolic' : 'audio-volume-high-symbolic',
+                'tuxwetter-footer-button',
+                () => this._toggleSpeech(),
+                this._speechProcess ? 'Vorlesen abbrechen' : 'Wetter vorlesen');
+            footer.add_child(this._speechButton);
+        }
         if (this._lastUpdated) {
             const time = new Intl.DateTimeFormat(isGerman() ? 'de' : 'en', {
                 hour: '2-digit',
@@ -807,6 +826,132 @@ export default class TuxWetterExtension extends Extension {
         card.add_child(versionRow);
     }
 
+    _toggleSpeech() {
+        if (this._speechProcess) {
+            this._stopSpeech();
+            this._resetSpeechButton();
+            return;
+        }
+        if (!this._forecast) {
+            Main.notify('TuX-Wetter', 'Wetterdaten sind noch nicht verfügbar.');
+            return;
+        }
+
+        const place = this._currentPlace();
+        const result = this._warningResults.get(this._warningKey(place));
+        const warnings = result?.status === 'available' ? result.warnings : [];
+        let announcement;
+        try {
+            announcement = weatherAnnouncement(
+                place.name, this._forecast,
+                this._settings.get_boolean('use-fahrenheit'), warnings);
+        } catch (error) {
+            console.error(`TuX-Wetter: Vorlesetext konnte nicht erstellt werden: ${error.message}`);
+            Main.notify('TuX-Wetter', 'Der Wetterbericht kann nicht vorgelesen werden.');
+            return;
+        }
+
+        const voicePath = GLib.build_filenamev([
+            GLib.get_home_dir(), '.local', 'share', 'piper-voices',
+            'de_DE-thorsten_cc0-medium.onnx',
+        ]);
+        if (!GLib.file_test(voicePath, GLib.FileTest.IS_REGULAR) ||
+            !GLib.file_test(`${voicePath}.json`, GLib.FileTest.IS_REGULAR)) {
+            Main.notify('TuX-Wetter', 'Die deutsche Piper-Stimme ist nicht installiert.');
+            return;
+        }
+
+        try {
+            const process = Gio.Subprocess.new(piperCommand(GLib.get_home_dir()),
+                Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE |
+                Gio.SubprocessFlags.STDERR_PIPE);
+            this._speechProcess = process;
+            if (this._speechButton) {
+                this._speechButton.accessible_name = 'Vorlesen abbrechen';
+                this._speechButton.set_child(new St.Icon({
+                    icon_name: 'media-playback-stop-symbolic',
+                    icon_size: 16,
+                }));
+            }
+            const input = new GLib.Bytes(new TextEncoder().encode(`${announcement}\n`));
+            process.communicate_async(input, null, (subprocess, result) => {
+                try {
+                    const [, audio, stderr] = subprocess.communicate_finish(result);
+                    if (this._speechProcess !== subprocess)
+                        return;
+                    if (!subprocess.get_successful())
+                        throw new Error(new TextDecoder().decode(stderr.get_data()).trim() ||
+                            'Piper meldete einen Fehler.');
+                    if (!audio || audio.get_size() === 0)
+                        throw new Error('Piper hat keine Audiodaten erzeugt.');
+                    this._playSpeech(audio);
+                } catch (error) {
+                    if (this._speechProcess === subprocess)
+                        this._speechFailed(error);
+                }
+            });
+        } catch (error) {
+            this._stopSpeech();
+            this._speechFailed(error);
+        }
+    }
+
+    _playSpeech(audio) {
+        try {
+            const process = Gio.Subprocess.new(playbackCommand(),
+                Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
+            this._speechProcess = process;
+            process.communicate_async(audio, null, (subprocess, result) => {
+                try {
+                    const [, , stderr] = subprocess.communicate_finish(result);
+                    if (this._speechProcess !== subprocess)
+                        return;
+                    if (!subprocess.get_successful())
+                        throw new Error(new TextDecoder().decode(stderr.get_data()).trim() ||
+                            'PipeWire meldete einen Fehler.');
+                    this._speechProcess = null;
+                    this._resetSpeechButton();
+                } catch (error) {
+                    if (this._speechProcess === subprocess)
+                        this._speechFailed(error);
+                }
+            });
+        } catch (error) {
+            this._stopSpeech();
+            this._speechFailed(error);
+        }
+    }
+
+    _speechFailed(error) {
+        this._speechProcess = null;
+        console.error(`TuX-Wetter: Vorlesen fehlgeschlagen: ${error.message}`);
+        Main.notify('TuX-Wetter',
+            'Vorlesen fehlgeschlagen. Bitte Piper, die deutsche Stimme und PipeWire prüfen.');
+        this._resetSpeechButton();
+    }
+
+    _resetSpeechButton() {
+        if (this._speechButton) {
+            this._speechButton.accessible_name = 'Wetter vorlesen';
+            this._speechButton.set_child(new St.Icon({
+                icon_name: 'audio-volume-high-symbolic',
+                icon_size: 16,
+            }));
+        }
+    }
+
+    _stopSpeech() {
+        if (!this._speechProcess)
+            return;
+        const process = this._speechProcess;
+        this._speechProcess = null;
+        try {
+            process.force_exit();
+        } catch (error) {
+            console.error(`TuX-Wetter: Piper-Prozess konnte nicht beendet werden: ${error.message}`);
+        }
+    }
+
     _addOfficialWarnings(card) {
         const current = this._currentPlace();
         const result = this._warningResults.get(this._warningKey(current));
@@ -826,6 +971,9 @@ export default class TuxWetterExtension extends Extension {
                 () => this._openWarningUrl(warning.url),
                 text('Amtliche Wetterwarnung öffnen', 'Open official weather warning'));
             button.tooltip_text = this._warningTooltip(result.warnings);
+            button.accessible_name = text(
+                `Amtliche Wetterwarnungen für ${current.name}`, `Official weather warnings for ${current.name}`);
+            button.get_accessible().set_description(button.tooltip_text);
             card.add_child(button);
         } else if (result?.status === 'available') {
             card.add_child(this._label(
@@ -864,6 +1012,7 @@ export default class TuxWetterExtension extends Extension {
                 text(`Warnungen für ${other.name} anzeigen`,
                     `Show warnings for ${other.name}`));
             button.tooltip_text = this._warningTooltip(otherResult.warnings);
+            button.get_accessible().set_description(button.tooltip_text);
             card.add_child(button);
         }
     }
@@ -947,19 +1096,35 @@ export default class TuxWetterExtension extends Extension {
         const value = fahrenheit
             ? Math.round(forecast.temperature * 9 / 5 + 32)
             : Math.round(forecast.temperature);
-        temperature.add_child(this._label(`${value}°`, 'tuxwetter-temperature'));
+        const temperatureLabel = this._label(`${value}°`, 'tuxwetter-temperature');
+        temperatureLabel.accessible_name = text(
+            `Temperatur ${formatTemperature(forecast.temperature, fahrenheit)}`,
+            `Temperature ${formatTemperature(forecast.temperature, fahrenheit)}`);
+        temperature.add_child(temperatureLabel);
         const units = new St.BoxLayout({
             vertical: true,
             style_class: 'tuxwetter-units',
         });
+        let unitToFocus = null;
         for (const useFahrenheit of [false, true]) {
+            const selected = this._settings.get_boolean('use-fahrenheit') === useFahrenheit;
+            const unitName = useFahrenheit ? text('Fahrenheit', 'Fahrenheit')
+                : text('Celsius', 'Celsius');
             const unit = this._createButton(
                 useFahrenheit ? '°F' : '°C',
-                this._settings.get_boolean('use-fahrenheit') === useFahrenheit
+                selected
                     ? 'tuxwetter-unit tuxwetter-unit-active'
                     : 'tuxwetter-unit',
-                () => this._settings.set_boolean('use-fahrenheit', useFahrenheit));
+                () => {
+                    if (!selected && global.stage.get_key_focus() === unit)
+                        this._focusUnit = useFahrenheit;
+                    this._settings.set_boolean('use-fahrenheit', useFahrenheit);
+                },
+                selected ? text(`${unitName}, ausgewählt`, `${unitName}, selected`)
+                    : text(`${unitName} verwenden`, `Use ${unitName}`));
             units.add_child(unit);
+            if (this._focusUnit === useFahrenheit)
+                unitToFocus = unit;
         }
         temperature.add_child(units);
         lead.add_child(temperature);
@@ -978,18 +1143,27 @@ export default class TuxWetterExtension extends Extension {
             metrics.add_child(this._metric(
                 'wind',
                 `${Math.round(forecast.wind)} km/h${arrow}`,
-                'tuxwetter-metric-wind'));
+                'tuxwetter-metric-wind',
+                text(`Wind ${Math.round(forecast.wind)} Kilometer pro Stunde`,
+                    `Wind ${Math.round(forecast.wind)} kilometers per hour`)
+                    + (forecast.windDirection === null ? ''
+                        : text(`, Windrichtung ${Math.round(forecast.windDirection)} Grad`,
+                            `, wind direction ${Math.round(forecast.windDirection)} degrees`))));
         }
         if (forecast.precipitation !== null)
             metrics.add_child(this._metric(
                 'umbrella',
                 `${Math.round(forecast.precipitation)}%`,
-                'tuxwetter-metric-value'));
+                'tuxwetter-metric-value',
+                text(`Niederschlagswahrscheinlichkeit ${Math.round(forecast.precipitation)} Prozent`,
+                    `Precipitation probability ${Math.round(forecast.precipitation)} percent`)));
         if (forecast.humidity !== null)
             metrics.add_child(this._metric(
                 'drop',
                 `${Math.round(forecast.humidity)}%`,
-                'tuxwetter-metric-value'));
+                'tuxwetter-metric-value',
+                text(`Luftfeuchtigkeit ${Math.round(forecast.humidity)} Prozent`,
+                    `Humidity ${Math.round(forecast.humidity)} percent`)));
         summary.add_child(metrics);
         summary.add_child(this._label(
             conditionForCode(forecast.code, forecast.isDay, isGerman()),
@@ -1007,12 +1181,19 @@ export default class TuxWetterExtension extends Extension {
             const range = this._label(
                 `${formatTemperature(today.high, fahrenheit)} / ${formatTemperature(today.low, fahrenheit)}`,
                 'tuxwetter-high-low');
+            range.accessible_name = text(
+                `Heute Höchsttemperatur ${formatTemperature(today.high, fahrenheit)}, Tiefsttemperatur ${formatTemperature(today.low, fahrenheit)}`,
+                `Today high ${formatTemperature(today.high, fahrenheit)}, low ${formatTemperature(today.low, fahrenheit)}`);
             temperatures.add_child(range);
         }
         temperatures.x_align = Clutter.ActorAlign.END;
         summary.add_child(temperatures);
         hero.add_child(summary);
         card.add_child(hero);
+        if (unitToFocus) {
+            this._focusUnit = null;
+            unitToFocus.grab_key_focus();
+        }
 
         if (forecast.windWarning) {
             const level = forecast.windWarning.level;
@@ -1032,10 +1213,12 @@ export default class TuxWetterExtension extends Extension {
         }
     }
 
-    _metric(icon, value, valueClass) {
+    _metric(icon, value, valueClass, accessibleName) {
         const row = new St.BoxLayout({style_class: 'tuxwetter-metric'});
         row.add_child(this._weatherIcon(icon, 24, 'tuxwetter-metric-icon'));
-        row.add_child(this._label(value, valueClass));
+        const label = this._label(value, valueClass);
+        label.accessible_name = accessibleName;
+        row.add_child(label);
         return row;
     }
 
@@ -1047,9 +1230,13 @@ export default class TuxWetterExtension extends Extension {
                 style_class: 'tuxwetter-hour',
                 x_expand: true,
             });
-            column.add_child(this._label(hour.time, 'tuxwetter-hour-time'));
-            column.add_child(this._weatherIcon(
-                iconForCode(hour.code, hour.isDay), 54, 'tuxwetter-hour-icon'));
+            const time = this._label(hour.time, 'tuxwetter-hour-time');
+            time.accessible_name = text(`Vorhersage um ${hour.time}`, `Forecast at ${hour.time}`);
+            column.add_child(time);
+            const icon = this._weatherIcon(
+                iconForCode(hour.code, hour.isDay), 54, 'tuxwetter-hour-icon');
+            icon.accessible_name = conditionForCode(hour.code, hour.isDay, isGerman());
+            column.add_child(icon);
             column.add_child(this._label(
                 formatTemperature(hour.temperature, fahrenheit),
                 'tuxwetter-hour-temperature'));
@@ -1070,17 +1257,37 @@ export default class TuxWetterExtension extends Extension {
                 reactive: true,
                 can_focus: true,
                 track_hover: true,
+                accessible_role: Atk.Role.PUSH_BUTTON,
+                accessible_name: accessibleDayForecast(day, fahrenheit, isGerman() ? 'de' : 'en'),
             });
             row.tooltip_text = text(
                 'Klicken, um den Temperaturverlauf des Tages zu zeigen.',
                 'Click to show the day’s temperature curve.');
-            row.connect('button-press-event', (_row, event) => {
-                if (event.get_button() !== 1)
-                    return Clutter.EVENT_PROPAGATE;
+            row.get_accessible().set_description(text(
+                this._selectedForecastDate === day.date
+                    ? 'Temperaturverlauf schließen.'
+                    : 'Temperaturverlauf öffnen.',
+                this._selectedForecastDate === day.date
+                    ? 'Close temperature curve.'
+                    : 'Open temperature curve.'));
+            const toggleCurve = keyboard => {
                 this._selectedForecastDate = this._selectedForecastDate === day.date
                     ? null
                     : day.date;
+                this._focusForecastDate = keyboard ? day.date : null;
                 this._render();
+            };
+            row.connect('button-press-event', (_row, event) => {
+                if (event.get_button() !== 1)
+                    return Clutter.EVENT_PROPAGATE;
+                toggleCurve(false);
+                return Clutter.EVENT_STOP;
+            });
+            row.connect('key-press-event', (_row, event) => {
+                if (![Clutter.KEY_Return, Clutter.KEY_KP_Enter, Clutter.KEY_space]
+                    .includes(event.get_key_symbol()))
+                    return Clutter.EVENT_PROPAGATE;
+                toggleCurve(true);
                 return Clutter.EVENT_STOP;
             });
             const name = this._label(shortDay(day.date), 'tuxwetter-day-name');
@@ -1116,6 +1323,10 @@ export default class TuxWetterExtension extends Extension {
             row.add_child(track);
             row.add_child(this._label(formatTemperature(day.high, fahrenheit), 'tuxwetter-day-high'));
             card.add_child(row);
+            if (this._focusForecastDate === day.date) {
+                this._focusForecastDate = null;
+                row.grab_key_focus();
+            }
             if (this._selectedForecastDate === day.date && hourlyByDate[day.date])
                 this._addTemperatureCurve(card, hourlyByDate[day.date], fahrenheit);
         }
@@ -1219,6 +1430,11 @@ export default class TuxWetterExtension extends Extension {
                 + text(' Pollen/m³', ' pollen/m³')).join('\n') ||
             text('Derzeit keine Pollendaten verfügbar.',
                 'Pollen data is currently unavailable.');
+        row.can_focus = true;
+        row.accessible_name = text(
+            `Luftqualität ${Math.round(air.aqi)}, ${level.labelDe}`,
+            `Air quality ${Math.round(air.aqi)}, ${level.labelEn}`);
+        row.get_accessible().set_description(row.tooltip_text);
         card.add_child(row);
     }
 
@@ -1243,6 +1459,8 @@ export default class TuxWetterExtension extends Extension {
                 'No rain expected in the next 2 hours');
         const row = this._label(label, 'tuxwetter-rain-outlook');
         row.tooltip_text = detail || label;
+        row.can_focus = true;
+        row.get_accessible().set_description(row.tooltip_text);
         card.add_child(row);
     }
 
@@ -1280,9 +1498,11 @@ export default class TuxWetterExtension extends Extension {
             bar.tooltip_text = `${hour.time} · ${formatTemperature(hour.temperature, fahrenheit)}`;
             track.add_child(bar);
             column.add_child(track);
-            column.add_child(this._label(
+            const timeLabel = this._label(
                 i % 4 === 0 ? hour.time : '',
-                'tuxwetter-curve-time'));
+                'tuxwetter-curve-time');
+            timeLabel.accessible_name = `${hour.time}: ${formatTemperature(hour.temperature, fahrenheit)}`;
+            column.add_child(timeLabel);
             chart.add_child(column);
         }
         section.add_child(chart);

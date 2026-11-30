@@ -207,6 +207,33 @@ export function conditionForCode(code, isDay, language = 'en') {
     return german ? 'Unbekannt' : 'Unknown';
 }
 
+export function formatTemperature(value, fahrenheit) {
+    const converted = fahrenheit ? value * 9 / 5 + 32 : value;
+    return `${Math.round(converted)}°${fahrenheit ? 'F' : 'C'}`;
+}
+
+export function accessibleDayForecast(day, fahrenheit, language = 'en') {
+    const german = language.startsWith('de');
+    const date = new Intl.DateTimeFormat(german ? 'de' : 'en', {
+        weekday: 'long', day: 'numeric', month: 'long',
+    }).format(new Date(`${day.date}T12:00:00`));
+    const low = formatTemperature(day.low, fahrenheit);
+    const high = formatTemperature(day.high, fahrenheit);
+    const result = [date, conditionForCode(day.code, true, language),
+        german ? `Tiefsttemperatur ${low}, Höchsttemperatur ${high}`
+            : `Low ${low}, high ${high}`];
+    if (day.precipitation !== null && day.precipitation !== undefined)
+        result.push(german ? `Niederschlagswahrscheinlichkeit ${Math.round(day.precipitation)} Prozent`
+            : `Precipitation probability ${Math.round(day.precipitation)} percent`);
+    if (day.precipitationSum > 0)
+        result.push(german ? `Niederschlag ${day.precipitationSum.toFixed(1)} Millimeter`
+            : `Precipitation ${day.precipitationSum.toFixed(1)} millimeters`);
+    if (day.snowfall > 0)
+        result.push(german ? `Schneefall ${day.snowfall.toFixed(1)} Zentimeter`
+            : `Snowfall ${day.snowfall.toFixed(1)} centimeters`);
+    return result.join('. ');
+}
+
 export function iconForCode(code, isDay) {
     if (code === 0)
         return isDay ? 'clear-day' : 'clear-night';

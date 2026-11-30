@@ -424,6 +424,12 @@ export default class TuxWetterPreferences extends ExtensionPreferences {
                     label: text('Entfernen', 'Remove'),
                     valign: Gtk.Align.CENTER,
                 });
+                use.update_property([Gtk.AccessibleProperty.LABEL], [
+                    text(`${place.name} verwenden`, `Use ${place.name}`),
+                ]);
+                remove.update_property([Gtk.AccessibleProperty.LABEL], [
+                    text(`${place.name} entfernen`, `Remove ${place.name}`),
+                ]);
                 use.connect('clicked', () => {
                     name.text = place.name;
                     latitude.text = String(place.latitude);

@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import {
+    accessibleDayForecast,
     conditionForCode,
+    formatTemperature,
     forecastUrl,
     geocodingUrl,
     iconForCode,
@@ -105,6 +107,24 @@ assert(conditionForCode(95, true, 'de') === 'Gewitter', 'German weather descript
 assert(conditionForCode(95, true, 'en') === 'Thunderstorm', 'English weather description should be available');
 assert(conditionForCode(95, true, true) === 'Gewitter', 'German boolean locale should be supported');
 assert(conditionForCode(95, true, false) === 'Thunderstorm', 'English boolean locale should be supported');
+const accessibleDay = {
+    date: '2026-11-15', code: 61, high: 10, low: 0,
+    precipitation: 70, precipitationSum: 2.4, snowfall: 1.5,
+};
+const germanDay = accessibleDayForecast(accessibleDay, false, 'de');
+assert(germanDay.includes('Regen') && germanDay.includes('Tiefsttemperatur 0°C') &&
+    germanDay.includes('Höchsttemperatur 10°C') &&
+    germanDay.includes('Niederschlagswahrscheinlichkeit 70 Prozent') &&
+    germanDay.includes('Niederschlag 2.4 Millimeter') &&
+    germanDay.includes('Schneefall 1.5 Zentimeter'),
+    'accessible daily forecast should include the weather and all available values');
+const englishDay = accessibleDayForecast({
+    ...accessibleDay, precipitation: null, precipitationSum: null, snowfall: null,
+}, true, 'en');
+assert(englishDay.includes('Rain') && englishDay.includes('Low 32°F, high 50°F') &&
+    !englishDay.includes('probability') && !englishDay.includes('Snowfall'),
+    'accessible forecast should use the selected unit and omit unavailable data');
+assert(formatTemperature(-10, true) === '14°F', 'temperature conversion should remain unchanged');
 assert(iconForCode(0, false) === 'clear-night', 'night icon should be selected');
 assert(iconForCode(81, true) === 'showers-day', 'daytime showers should use the original TuX artwork');
 assert(iconForCode(68, true) === 'rain', 'sleet should not use the snow icon');

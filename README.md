@@ -41,6 +41,28 @@ GNOME-Shell-Versionen werden von diesem Paket nicht unterstützt.
 Die GNOME-Shell stellt die UI-Bibliotheken `St` und `Clutter` bereit. GTK 4 und
 libadwaita werden für das Einstellungsfenster verwendet.
 
+## Bedienung mit Orca
+
+TuX-Wetter stellt Beschriftungen für Orca bereit, unter anderem für Wetterwerte,
+Warnungsdetails und die Tagesvorhersage. Die Tagesvorhersage lässt sich mit
+Eingabe oder Leertaste öffnen und schließen. Orca kann in den Einstellungen für
+Barrierefreiheit des Systems aktiviert werden.
+
+## Wetter vorlesen
+
+Bei deutscher Systemsprache gibt es in der Wetterkarte eine eigene
+Vorleseschaltfläche. Sie liest eine kurze Wetterübersicht mit der deutschen
+Piper-Stimme vor und funktioniert unabhängig von Orca. Ein erneuter Klick stoppt die
+Ansage. Sie liest nur den Wetterbericht vor und ersetzt keinen Screenreader.
+Die Erweiterung installiert weder Piper noch die Stimme automatisch. Benötigt
+werden Piper unter `~/.local/share/piper-venv/bin/piper`, die Stimme
+`de_DE-thorsten_cc0-medium` einschließlich ihrer JSON-Datei unter
+`~/.local/share/piper-voices/` und `pw-play` für PipeWire. Die Ausgabe verwendet
+weder Speech Dispatcher noch Orca und wechselt nicht auf eine andere Stimme.
+
+Die verwendete Stimme von [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice)
+steht unter CC0.
+
 ## Wetterdienste
 
 Der Anbieter lässt sich in den Einstellungen auswählen:
@@ -116,6 +138,7 @@ Länderhinweise wie `Luzern (CH)` und verbreitete Schreibweisen wie `Zuerich`.
 ```sh
 glib-compile-schemas --strict --dry-run gnome-extension/schemas
 gjs -m tests/weather.test.js
+gjs -m tests/speech.test.js
 gjs -m tests/location.test.js
 gjs -m tests/warnings.test.js
 gjs -m tests/supplementary.test.js
@@ -130,6 +153,7 @@ gnome-extensions pack gnome-extension \
   --extra-source=ui-language.js \
   --extra-source=background-update.js \
   --extra-source=update-service.js \
+  --extra-source=speech.js \
   --extra-source=supplementary.js \
   --extra-source=updates.js \
   --extra-source=stylesheet.css \
