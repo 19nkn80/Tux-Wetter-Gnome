@@ -273,8 +273,8 @@ export default class TuxWetterPreferences extends ExtensionPreferences {
         const updateGroup = new Adw.PreferencesGroup({
             title: text('Aktualisierungen', 'Updates'),
             description: speechBeta ? text(
-                'Für die Sprach-Beta sind automatische Release-Updates deaktiviert. Updates bitte über den Beta-Branch installieren.',
-                'Automatic release updates are disabled for the speech beta. Install updates from the beta branch.')
+                'Prüft den Beta-Branch auf Updates. Die Installation erfolgt nur nach deiner Zustimmung.',
+                'Checks the beta branch for updates. Installation requires your confirmation.')
                 : text(
                 'Prüft GitHub auf eine neuere Version. Ein Update wird nur nach deiner Zustimmung installiert.',
                 'Checks GitHub for a newer version. Updates require your confirmation.'),
@@ -287,22 +287,20 @@ export default class TuxWetterPreferences extends ExtensionPreferences {
         const checkUpdates = new Gtk.Button({
             label: text('Jetzt suchen', 'Check now'),
             valign: Gtk.Align.CENTER,
-            sensitive: !speechBeta,
-            visible: !speechBeta,
         });
         updateRow.add_suffix(checkUpdates);
         updateRow.activatable_widget = checkUpdates;
         updateGroup.add(updateRow);
 
         const updateStatus = new Adw.ActionRow({
-            subtitle: speechBeta ? text('Beta-Updates manuell installieren.', 'Install beta updates manually.')
-                : text('Noch nicht geprüft.', 'Not checked yet.'),
+            subtitle: text('Noch nicht geprüft.', 'Not checked yet.'),
         });
         updateGroup.add(updateStatus);
 
-        const releaseRow = new Adw.ActionRow({visible: !speechBeta});
+        const releaseRow = new Adw.ActionRow();
         const openRelease = new Gtk.Button({
-            label: text('Release auf GitHub öffnen', 'Open release on GitHub'),
+            label: speechBeta ? text('Beta-Branch auf GitHub öffnen', 'Open beta branch on GitHub')
+                : text('Release auf GitHub öffnen', 'Open release on GitHub'),
             valign: Gtk.Align.CENTER,
             sensitive: false,
         });
@@ -534,7 +532,7 @@ export default class TuxWetterPreferences extends ExtensionPreferences {
             updateStatus.subtitle = text('GitHub wird geprüft …', 'Checking GitHub …');
 
             try {
-                const release = await checkForUpdate(session, installedVersion, cancellable);
+                const release = await checkForUpdate(session, this.metadata, cancellable);
                 if (updateCancellable !== cancellable || cancellable.is_cancelled())
                     return;
                 if (!release) {
@@ -701,8 +699,7 @@ export default class TuxWetterPreferences extends ExtensionPreferences {
         });
 
         refreshSavedPlaces();
-        if (!speechBeta)
-            checkForUpdates();
+        checkForUpdates();
         window.connect('close-request', () => {
             searchCancellable?.cancel();
             updateCancellable?.cancel();

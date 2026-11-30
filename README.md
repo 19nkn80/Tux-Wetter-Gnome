@@ -42,7 +42,7 @@ und die etwa 64 MB große Stimme.
 git clone --branch Gnome-50.1-speech-beta --single-branch \
   https://github.com/19nkn80/Tux-Wetter-Gnome.git "$HOME/tux-wetter-speech-beta"
 gnome-extensions install --force \
-  "$HOME/tux-wetter-speech-beta/tuxwetter@tuxwetter.ch-v0.1-beta.shell-extension.zip"
+  "$HOME/tux-wetter-speech-beta/latest-release/tuxwetter@tuxwetter.ch-v0.1-beta.shell-extension.zip"
 ```
 
 Falls der Zielordner bereits existiert, bitte einen anderen Ordnernamen
@@ -131,11 +131,21 @@ bei Aktivierung die öffentliche IP-Adresse an ipapi.co.
 
 ## Updates und Rückkehr zur stabilen Version
 
-Die automatische Release-Updateprüfung ist in dieser Beta deaktiviert: Ein
-stabiles GitHub-Release ist kein Update für den Beta-Branch. Für neue
-Beta-Stände den Beta-Klon aktualisieren und das dortige Installations-ZIP
-erneut mit `gnome-extensions install --force` installieren; danach ab- und
-wieder anmelden. Lokale Änderungen im Klon vorher prüfen.
+Die Erweiterung prüft beim Laden und danach täglich den Ordner
+`latest-release` im Beta-Branch. Eine neuere Beta wird zum Installieren
+angeboten; installiert wird erst nach Bestätigung. Auch unter Einstellungen
+kann die Prüfung gestartet werden. Ein stabiles Release wird nicht als
+Beta-Update angeboten. Metadaten und ZIP werden demselben GitHub-Commit
+entnommen, das ZIP wird vor der Installation auf Größe und SHA-256-Prüfsumme
+geprüft. Danach ist ein Ab- und Anmelden nötig. Bei fehlgeschlagener Prüfung
+oder Installation wird ein Fehler angezeigt.
+
+Wer die frühere 0.1 Beta ohne diese Updateprüfung installiert hat, muss diese
+Ausgabe einmalig nach der Installationsanleitung oben manuell installieren.
+Erst die neu installierte Ausgabe kann zukünftige Beta-Updates erkennen.
+Für jede neue Beta müssen `update-version`, `version-name` und `version` in
+den Extension-Metadaten erhöht und das ZIP und die zugehörigen Metadaten mit
+Paketname, Größe und SHA-256 in `latest-release` gemeinsam aktualisiert werden.
 
 Zur stabilen Version das Installations-ZIP des
 [aktuellen Releases](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest)

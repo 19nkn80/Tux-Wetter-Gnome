@@ -11,5 +11,6 @@ Version und ersetzt diese bei der Installation.
 
 Die vollständige [Schritt-für-Schritt-Installation](../README.md) beschreibt
 Voraussetzungen, Beta-Paket, Einrichtung der Stimme und Aktivierung. Die
-automatische Prüfung stabiler Releases ist für die Beta deaktiviert; Updates
-werden manuell aus dem Beta-Branch installiert.
+Beta prüft nach dem Laden und täglich `latest-release` im Beta-Branch auf
+Updates. Sie installiert diese erst nach Zustimmung und verwendet keine
+stabilen Releases als Beta-Updates.

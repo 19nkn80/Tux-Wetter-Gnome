@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 R.Bruns
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import {compareVersions, isSpeechBeta, newerRelease, releaseRequestHeaders} from '../gnome-extension/updates.js';
+import GLib from 'gi://GLib';
+import {compareVersions, isSpeechBeta, newerRelease, releaseRequestHeaders, speechBetaUpdate} from '../gnome-extension/updates.js';
 import {displayError} from '../gnome-extension/errors.js';
 import {isGerman, text} from '../gnome-extension/ui-language.js';
 import {updateAsset, validateInstalledMetadata} from '../gnome-extension/update-service.js';
@@ -26,7 +27,64 @@ assert(releaseRequestHeaders('0.2')['User-Agent'].includes('TuXWetterGnome/0.2')
     'GitHub requests must identify the installed extension version');
 assert(isSpeechBeta({'update-channel': 'speech-beta'}) &&
     !isSpeechBeta({}) && !isSpeechBeta({'update-channel': 'stable'}),
-    'only the speech beta should disable stable release updates');
+    'speech beta should use its own update channel');
+const betaInstalled = {
+    uuid: 'tuxwetter@tuxwetter.ch', 'shell-version': ['50'],
+    'version-name': '0.1 Beta', 'update-version': '0.1',
+    'update-channel': 'speech-beta',
+};
+const betaLatest = {
+    ...betaInstalled, 'version-name': '0.2 Beta', 'update-version': '0.2',
+    package: {name: 'tuxwetter@tuxwetter.ch-v0.2-beta.shell-extension.zip',
+        size: 1024, sha256: 'b'.repeat(64)},
+};
+const commit = 'c'.repeat(40);
+const betaUpdate = speechBetaUpdate(betaLatest, betaInstalled, commit);
+assert(betaUpdate?.version === '0.2 Beta' && betaUpdate.updateVersion === '0.2' &&
+    betaUpdate.downloadUrl.includes(`/${commit}/latest-release/`) &&
+    betaUpdate.checksum === 'b'.repeat(64),
+'Beta updates must use a pinned commit and a verified beta package');
+assert(speechBetaUpdate({...betaLatest, 'version-name': '0.1 Beta',
+    'update-version': '0.1'}, betaInstalled, commit) === null,
+'Current beta must not trigger an update');
+for (const [candidate, candidateCommit] of [
+    [betaLatest, 'main'],
+    [{...betaLatest, uuid: 'other'}, commit],
+    [{...betaLatest, 'shell-version': ['46']}, commit],
+    [{...betaLatest, 'update-channel': 'stable'}, commit],
+    [{...betaLatest, 'version-name': '0.3 Beta'}, commit],
+    [{...betaLatest, package: {...betaLatest.package, name: '../update.zip'}}, commit],
+    [{...betaLatest, package: {...betaLatest.package, sha256: 'invalid'}}, commit],
+    [{...betaLatest, package: {...betaLatest.package, size: 21 * 1024 * 1024}}, commit],
+]) {
+    let rejected = false;
+    try {
+        speechBetaUpdate(candidate, betaInstalled, candidateCommit);
+    } catch {
+        rejected = true;
+    }
+    assert(rejected, 'incompatible or unsafe beta metadata must be rejected');
+}
+validateInstalledMetadata(betaLatest, '0.2 Beta', 'speech-beta', '0.2');
+let rejectedBetaInstallation = false;
+try {
+    validateInstalledMetadata({...betaLatest, 'update-channel': 'stable'}, '0.2 Beta', 'speech-beta', '0.2');
+} catch {
+    rejectedBetaInstallation = true;
+}
+assert(rejectedBetaInstallation, 'installed beta update must retain its beta channel');
+const [, betaMetadataBytes] = GLib.file_get_contents('latest-release/metadata.json');
+const betaManifest = JSON.parse(new TextDecoder().decode(betaMetadataBytes));
+const [, extensionMetadataBytes] = GLib.file_get_contents('gnome-extension/metadata.json');
+const extensionMetadata = JSON.parse(new TextDecoder().decode(extensionMetadataBytes));
+for (const key of ['uuid', 'version-name', 'update-version', 'update-channel']) {
+    assert(betaManifest[key] === extensionMetadata[key],
+        `published beta metadata should match extension metadata: ${key}`);
+}
+const [, betaPackage] = GLib.file_get_contents(`latest-release/${betaManifest.package.name}`);
+assert(betaManifest.package.size === betaPackage.length &&
+    betaManifest.package.sha256 === GLib.compute_checksum_for_data(GLib.ChecksumType.SHA256, betaPackage),
+'published beta package must match its size and checksum');
 const releaseWithAsset = {
     tag_name: 'v0.4',
     html_url: 'https://github.com/19nkn80/Tux-Wetter-Gnome/releases/tag/v0.4',

@@ -34,7 +34,6 @@ import {IP_LOCATION_URL, parseIpLocation} from './location.js';
 import {displayError} from './errors.js';
 import {isGerman, text} from './ui-language.js';
 import {BackgroundUpdates} from './background-update.js';
-import {isSpeechBeta} from './updates.js';
 import {piperCommand, playbackCommand, weatherAnnouncement} from './speech.js';
 import {
     airQualityLevel,
@@ -152,8 +151,7 @@ export default class TuxWetterExtension extends Extension {
         this._refresh();
         Main.panel.addToStatusArea(this.uuid, this._button);
         this._buttonAdded = true;
-        this._backgroundUpdates = isSpeechBeta(this.metadata) ? null : new BackgroundUpdates(
-            this.metadata['version-name'] ?? String(this.metadata.version));
+        this._backgroundUpdates = new BackgroundUpdates(this.metadata);
     }
 
     disable() {

@@ -13,15 +13,15 @@ import {checkForUpdate, installUpdate, requestLogout} from './update-service.js'
 import {text} from './ui-language.js';
 
 export class BackgroundUpdates {
-    constructor(version) {
-        this._version = version;
+    constructor(metadata) {
+        this._metadata = metadata;
         this._session = new Soup.Session();
         this._cancellable = new Gio.Cancellable();
         this._stopped = false;
         this._busy = false;
         this._dialog = null;
         this._retryTimeout = 0;
-        this._initialTimeout = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 20, () => {
+        this._initialTimeout = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._initialTimeout = 0;
             this._check();
             return GLib.SOURCE_REMOVE;
@@ -50,7 +50,7 @@ export class BackgroundUpdates {
             return;
         this._busy = true;
         try {
-            const release = await checkForUpdate(this._session, this._version, this._cancellable);
+            const release = await checkForUpdate(this._session, this._metadata, this._cancellable);
             if (!this._stopped && release) {
                 if (Main.sessionMode.isLocked) {
                     if (!this._retryTimeout) {
@@ -66,8 +66,12 @@ export class BackgroundUpdates {
                 }
             }
         } catch (error) {
-            if (!this._stopped)
+            if (!this._stopped) {
                 console.error(`TuX-Wetter: Updateprüfung fehlgeschlagen: ${error.message}`);
+                Main.notify('TuX-Wetter', text(
+                    'Updateprüfung fehlgeschlagen. Einzelheiten stehen im Systemprotokoll.',
+                    'Update check failed. See the system log for details.'));
+            }
         } finally {
             this._busy = false;
         }

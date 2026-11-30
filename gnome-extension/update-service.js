@@ -5,7 +5,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
 
-import {compareVersions, newerRelease, RELEASE_API_URL} from './updates.js';
+import {compareVersions, isSpeechBeta, newerRelease, RELEASE_API_URL, speechBetaUpdate} from './updates.js';
 
 const MAX_ASSET_SIZE = 20 * 1024 * 1024;
 const USER_AGENT = 'TuXWetterGnome (https://github.com/19nkn80/Tux-Wetter-Gnome)';
@@ -35,8 +35,8 @@ export function updateAsset(data, currentVersion) {
         checksum: asset.digest.slice(7).toLowerCase()};
 }
 
-export async function checkForUpdate(session, version, cancellable) {
-    const message = Soup.Message.new('GET', RELEASE_API_URL);
+async function requestJson(session, url, cancellable) {
+    const message = Soup.Message.new('GET', url);
     requestHeaders(message);
     message.request_headers.append('Accept', 'application/vnd.github+json');
     message.request_headers.append('X-GitHub-Api-Version', '2022-11-28');
@@ -58,7 +58,23 @@ export async function checkForUpdate(session, version, cancellable) {
         console.error(`TuX-Wetter: Ungültige GitHub-Antwort: ${error.message}`);
         throw new Error('Die GitHub-Antwort konnte nicht gelesen werden.');
     }
-    return updateAsset(data, version);
+    return data;
+}
+
+export async function checkForUpdate(session, metadata, cancellable) {
+    if (isSpeechBeta(metadata)) {
+        const commit = await requestJson(session,
+            'https://api.github.com/repos/19nkn80/Tux-Wetter-Gnome/commits/Gnome-50.1-speech-beta',
+            cancellable);
+        if (typeof commit?.sha !== 'string' || !/^[a-f0-9]{40}$/i.test(commit.sha))
+            throw new Error('GitHub hat eine ungültige Commit-ID geliefert.');
+        const latest = await requestJson(session,
+            `https://raw.githubusercontent.com/19nkn80/Tux-Wetter-Gnome/${commit.sha}/latest-release/metadata.json`,
+            cancellable);
+        return speechBetaUpdate(latest, metadata, commit.sha);
+    }
+    return updateAsset(await requestJson(session, RELEASE_API_URL, cancellable),
+        metadata['version-name'] ?? String(metadata.version));
 }
 
 function send(session, message, cancellable) {
@@ -103,14 +119,17 @@ function installPackage(path) {
     });
 }
 
-export function validateInstalledMetadata(metadata, version) {
+export function validateInstalledMetadata(metadata, version, channel = null, updateVersion = null) {
     if (metadata?.uuid !== 'tuxwetter@tuxwetter.ch' ||
         typeof metadata['version-name'] !== 'string' ||
-        compareVersions(metadata['version-name'], version) !== 0)
+        (channel === 'speech-beta'
+            ? !isSpeechBeta(metadata) || metadata['version-name'] !== version ||
+                compareVersions(metadata['update-version'], updateVersion) !== 0
+            : compareVersions(metadata['version-name'], version) !== 0))
         throw new Error('Die installierte Erweiterung oder Version stimmt nicht überein.');
 }
 
-function verifyInstalledVersion(version) {
+function verifyInstalledVersion(release) {
     const path = GLib.build_filenamev([
         GLib.get_user_data_dir(), 'gnome-shell', 'extensions',
         'tuxwetter@tuxwetter.ch', 'metadata.json',
@@ -120,7 +139,7 @@ function verifyInstalledVersion(version) {
         if (!success)
             throw new Error('Metadaten konnten nicht gelesen werden.');
         const metadata = JSON.parse(new TextDecoder().decode(bytes));
-        validateInstalledMetadata(metadata, version);
+        validateInstalledMetadata(metadata, release.version, release.channel, release.updateVersion);
     } catch (error) {
         console.error(`TuX-Wetter: Installationsprüfung fehlgeschlagen: ${error.message}`);
         throw new Error('Die Installation konnte nicht anhand der installierten Version bestätigt werden.');
@@ -180,7 +199,7 @@ export async function installUpdate(session, release, cancellable) {
         if (cancellable.is_cancelled())
             throw new Error('Der Update-Download wurde abgebrochen.');
         await installPackage(file.get_path());
-        verifyInstalledVersion(release.version);
+        verifyInstalledVersion(release);
     } finally {
         input.close(null);
         output?.close(null);

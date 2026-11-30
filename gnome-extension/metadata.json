@@ -7,5 +7,6 @@
   "settings-schema": "org.gnome.shell.extensions.tuxwetter",
   "version": 1,
   "version-name": "0.1 Beta",
+  "update-version": "0.1",
   "update-channel": "speech-beta"
 }
