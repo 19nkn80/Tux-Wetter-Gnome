@@ -10,6 +10,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 import {geocodingUrl, parseGeocodingResults} from './weather.js';
 import {WEATHER_PROVIDERS} from './providers.js';
 import {checkForUpdate, installUpdate, requestLogout} from './update-service.js';
+import {isSpeechBeta} from './updates.js';
 import {IP_LOCATION_URL, parseIpLocation} from './location.js';
 import {displayError} from './errors.js';
 import {isGerman, text} from './ui-language.js';
@@ -268,9 +269,13 @@ export default class TuxWetterPreferences extends ExtensionPreferences {
         });
         displayGroup.add(intervalRow);
 
+        const speechBeta = isSpeechBeta(this.metadata);
         const updateGroup = new Adw.PreferencesGroup({
             title: text('Aktualisierungen', 'Updates'),
-            description: text(
+            description: speechBeta ? text(
+                'Für die Sprach-Beta sind automatische Release-Updates deaktiviert. Updates bitte über den Beta-Branch installieren.',
+                'Automatic release updates are disabled for the speech beta. Install updates from the beta branch.')
+                : text(
                 'Prüft GitHub auf eine neuere Version. Ein Update wird nur nach deiner Zustimmung installiert.',
                 'Checks GitHub for a newer version. Updates require your confirmation.'),
         });
@@ -282,17 +287,20 @@ export default class TuxWetterPreferences extends ExtensionPreferences {
         const checkUpdates = new Gtk.Button({
             label: text('Jetzt suchen', 'Check now'),
             valign: Gtk.Align.CENTER,
+            sensitive: !speechBeta,
+            visible: !speechBeta,
         });
         updateRow.add_suffix(checkUpdates);
         updateRow.activatable_widget = checkUpdates;
         updateGroup.add(updateRow);
 
         const updateStatus = new Adw.ActionRow({
-            subtitle: text('Noch nicht geprüft.', 'Not checked yet.'),
+            subtitle: speechBeta ? text('Beta-Updates manuell installieren.', 'Install beta updates manually.')
+                : text('Noch nicht geprüft.', 'Not checked yet.'),
         });
         updateGroup.add(updateStatus);
 
-        const releaseRow = new Adw.ActionRow();
+        const releaseRow = new Adw.ActionRow({visible: !speechBeta});
         const openRelease = new Gtk.Button({
             label: text('Release auf GitHub öffnen', 'Open release on GitHub'),
             valign: Gtk.Align.CENTER,
@@ -693,7 +701,8 @@ export default class TuxWetterPreferences extends ExtensionPreferences {
         });
 
         refreshSavedPlaces();
-        checkForUpdates();
+        if (!speechBeta)
+            checkForUpdates();
         window.connect('close-request', () => {
             searchCancellable?.cancel();
             updateCancellable?.cancel();

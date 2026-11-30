@@ -3,6 +3,10 @@
 
 export const RELEASE_API_URL = 'https://api.github.com/repos/19nkn80/Tux-Wetter-Gnome/releases/latest';
 
+export function isSpeechBeta(metadata) {
+    return metadata['update-channel'] === 'speech-beta';
+}
+
 export function releaseRequestHeaders(version) {
     return {
         'Accept': 'application/vnd.github+json',

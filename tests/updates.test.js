@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 R.Bruns
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import {compareVersions, newerRelease, releaseRequestHeaders} from '../gnome-extension/updates.js';
+import {compareVersions, isSpeechBeta, newerRelease, releaseRequestHeaders} from '../gnome-extension/updates.js';
 import {displayError} from '../gnome-extension/errors.js';
 import {isGerman, text} from '../gnome-extension/ui-language.js';
 import {updateAsset, validateInstalledMetadata} from '../gnome-extension/update-service.js';
@@ -24,6 +24,9 @@ assert(displayError(new SyntaxError('unexpected token')).startsWith('Technischer
     'runtime errors should not expose untranslated diagnostics in the interface');
 assert(releaseRequestHeaders('0.2')['User-Agent'].includes('TuXWetterGnome/0.2'),
     'GitHub requests must identify the installed extension version');
+assert(isSpeechBeta({'update-channel': 'speech-beta'}) &&
+    !isSpeechBeta({}) && !isSpeechBeta({'update-channel': 'stable'}),
+    'only the speech beta should disable stable release updates');
 const releaseWithAsset = {
     tag_name: 'v0.4',
     html_url: 'https://github.com/19nkn80/Tux-Wetter-Gnome/releases/tag/v0.4',

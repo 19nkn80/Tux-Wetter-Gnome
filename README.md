@@ -1,257 +1,158 @@
-# TuX-Wetter für GNOME
+# TuX-Wetter für GNOME – Sprachversion 0.1 Beta
 
-Diese GNOME-Shell-Erweiterung ist ein Fork des KDE-Plasma-Widgets
-**TuX-Wetter 1.5 von Mastertac**, angepasst für GNOME. Für aktuelle Bedingungen sowie Stunden- und
-Tagesvorhersagen sind mehrere Wetterdienste auswählbar; die Ortssuche verwendet
-Open-Meteo.
-Diese Ausgabe trägt die Release-Version **0.5**. Die Oberfläche und die
-mehrsprachigen Warntexte folgen der eingestellten Systemsprache (Deutsch oder
-Englisch).
+Eine GNOME-Shell-Erweiterung für Wetterdaten mit eigener deutscher
+Vorlesefunktion. Diese Beta basiert auf TuX-Wetter für GNOME und ist ein Fork
+des KDE-Plasma-Widgets **TuX-Wetter 1.5 von Mastertac**.
+Das Originalprojekt: [Mastertac2000/tux-wetter](https://github.com/Mastertac2000/tux-wetter).
 
-## Änderungen in Version 0.5
+Die Beta ist für Ubuntu 26.04.1 mit GNOME Shell 50 vorgesehen und wurde mit
+GNOME Shell 50.1 getestet. Die Vorlesefunktion verwendet die kostenlose
+Piper-Stimme [Thorsten-Voice CC0](https://huggingface.co/Thorsten-Voice/Piper-Thorsten-CC0)
+und PipeWire direkt, unabhängig von Orca und Speech Dispatcher. Sie liest
+Wetterdaten vor, ersetzt aber keinen vollständigen Screenreader. Die
+Vorleseschaltfläche erscheint bei deutscher Systemsprache.
 
-Ein Klick auf „Mastertac“ im Versionshinweis öffnet die Releases des
-ursprünglichen KDE-Widgets. Installations- und Updateanleitung verweisen auf
-das aktuelle Release.
+## Schritt für Schritt installieren
 
-## Änderung in Version 0.4
+**Wichtig:** Die Beta verwendet dieselbe Erweiterungskennung wie die stabile
+TuX-Wetter-Version. Die Installation ersetzt eine vorhandene TuX-Wetter-Extension;
+ein paralleler Betrieb ist nicht möglich. Einstellungen und gespeicherte Orte
+bleiben in dconf erhalten. Auf Wayland ist nach der Installation eine Ab- und
+Anmeldung erforderlich.
 
-Im Hauptfenster wird unten links die Versionsanzeige mit Fork-Hinweis angezeigt.
+### 1. Voraussetzungen installieren
 
-## Voraussetzungen
-
-- Ubuntu 26.04.1 LTS mit GNOME Shell 50 (getestet mit GNOME Shell 50.1)
-- Internetverbindung für Wetterdaten und die GitHub-Updateprüfung
-- GJS, GNOME Shell, libsoup 3, GTK 4 und libadwaita
-- `gnome-extensions` zum Installieren; `dconf` für die optionale Sicherung
-
-Auf Ubuntu lassen sich die benötigten Pakete bei Bedarf installieren:
+Eine Internetverbindung wird für Downloads und Wetterdaten benötigt. Terminal
+öffnen und ausführen:
 
 ```sh
 sudo apt update
-sudo apt install gnome-shell gnome-shell-extension-prefs gjs gir1.2-soup-3.0 \
-  gir1.2-gtk-4.0 gir1.2-adw-1 dconf-cli
+sudo apt install git wget python3-venv gnome-shell gnome-shell-extension-prefs \
+  gjs gir1.2-soup-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 pipewire-bin
+gnome-shell --version
 ```
 
-Optional: `sudo apt install gnome-shell-extension-manager`. Zum Testen und
-Paketieren aus dem Quellcode wird außerdem `libglib2.0-bin` benötigt.
-Die GNOME-Shell-Version lässt sich mit `gnome-shell --version` prüfen. Andere
-GNOME-Shell-Versionen werden von diesem Paket nicht unterstützt.
+Die angezeigte GNOME-Shell-Version muss zur unterstützten Hauptversion 50
+gehören. Piper benötigt zusätzlich freien Speicherplatz für die Python-Pakete
+und die etwa 64 MB große Stimme.
 
-Die GNOME-Shell stellt die UI-Bibliotheken `St` und `Clutter` bereit. GTK 4 und
-libadwaita werden für das Einstellungsfenster verwendet.
-
-## Bedienung mit Orca
-
-TuX-Wetter stellt Beschriftungen für Orca bereit, unter anderem für Wetterwerte,
-Warnungsdetails und die Tagesvorhersage. Die Tagesvorhersage lässt sich mit
-Eingabe oder Leertaste öffnen und schließen. Orca kann in den Einstellungen für
-Barrierefreiheit des Systems aktiviert werden.
-
-## Wetter vorlesen
-
-Bei deutscher Systemsprache gibt es in der Wetterkarte eine eigene
-Vorleseschaltfläche. Sie liest eine kurze Wetterübersicht mit der deutschen
-Piper-Stimme vor und funktioniert unabhängig von Orca. Ein erneuter Klick stoppt die
-Ansage. Sie liest nur den Wetterbericht vor und ersetzt keinen Screenreader.
-Die Erweiterung installiert weder Piper noch die Stimme automatisch. Benötigt
-werden Piper unter `~/.local/share/piper-venv/bin/piper`, die Stimme
-`de_DE-thorsten_cc0-medium` einschließlich ihrer JSON-Datei unter
-`~/.local/share/piper-voices/` und `pw-play` für PipeWire. Die Ausgabe verwendet
-weder Speech Dispatcher noch Orca und wechselt nicht auf eine andere Stimme.
-
-Die verwendete Stimme von [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice)
-steht unter CC0.
-
-## Wetterdienste
-
-Der Anbieter lässt sich in den Einstellungen auswählen:
-
-- Open-Meteo mit automatischer Modellwahl
-- DWD ICON-D2 und MeteoSwiss ICON-CH2, jeweils über die Open-Meteo-API
-- GeoSphere Austria, direkt über das stündliche 1-km-Modell für den erweiterten Alpenraum
-- MET Norway / Yr über Locationforecast
-
-Die DWD-, GeoSphere- und MeteoSwiss-Modelle sind regional begrenzt. Die
-GeoSphere-Prognose-API ist derzeit als Vorabversion gekennzeichnet. Bei
-MET Norway werden Prognosewerte statt direkter Messwerte verwendet. Die
-Datenquelle wird in der Wetterkarte angezeigt und ist anklickbar.
-
-Open-Meteo ist in der kostenlosen API nur für nicht-kommerzielle Nutzung
-vorgesehen. GeoSphere-Daten stehen unter CC BY 4.0; bei MET Norway gelten
-CC BY 4.0 und NLOD 2.0. wetter.com ist nicht enthalten: Die API erfordert einen
-eigenen Schlüssel und dessen kostenlose Quote reicht nicht für regelmäßige
-Aktualisierungen. Ein gemeinsamer Schlüssel wird nicht in der Extension verteilt.
-
-## Amtliche Wetterwarnungen
-
-Warnungen werden unabhängig vom ausgewählten Prognosedienst für gespeicherte
-Orte angezeigt:
-
-- Deutschland: DWD-Warnungen, zugeordnet über die amtlichen Gemeinde-Warngebiete
-- Österreich: GeoSphere Austria Warn API
-- Schweiz: MeteoSwiss-App-Schnittstelle (inoffiziell und undokumentiert; kann
-  sich ändern oder ausfallen)
-
-Die Warnkarte zeigt die stärkste aktive Warnung, weitere Warnungen als Anzahl
-und alle Details im Tooltip. Bei nicht erreichbaren Quellen wird der Status als
-nicht verfügbar angezeigt, nicht fälschlich als warnungsfrei. Desktopmeldungen
-für neue oder stärkere Warnungen lassen sich ab einer wählbaren Stufe aktivieren.
-Sie ersetzen keine amtlichen Warn-Apps.
-
-## Zusatzdaten und Anzeige
-
-Zusätzlich zum gewählten Prognosedienst werden Mondphase und Mondzeiten,
-europäischer Luftqualitätsindex, sechs Pollenarten und eine Regenvorschau in
-15-Minuten-Schritten über Open-Meteo bezogen. Diese Anzeigeoptionen lassen sich
-einzeln abschalten. Zusatzdaten und die letzte Prognose werden im
-XDG-Benutzer-Cache zwischengespeichert; Luftqualität wird stündlich, Regen
-viertelstündlich und die Mondphase höchstens täglich aktualisiert. Ein Klick
-auf einen Vorhersagetag zeigt seine verfügbare Temperaturkurve.
-
-Die Prognosekarte unterstützt mehrere gespeicherte Orte, Umschalten per
-Pfeiltasten, Mausrad und Rechtsklick, eine helle Karte sowie acht Farbschemata.
-IP-basierte Ortung bleibt optional und standardmässig ausgeschaltet.
-
-Eine echte Stationsmessung der nächstgelegenen Wetterstation ist noch nicht
-integriert; aktuelle Temperaturwerte von Forecast-Anbietern werden weiterhin
-als Prognose-/Modellwerte behandelt und nicht als Messung ausgegeben.
-
-## Einstellungen und Standort
-
-Einstellungen und gespeicherte Orte liegen in GNOME Settings/dconf ausserhalb
-des Erweiterungsordners und bleiben deshalb bei einem normalen Extension-Update
-erhalten. Für eine manuelle Sicherung:
+### 2. Beta herunterladen und installieren
 
 ```sh
-bash scripts/tuxwetter-settings.sh export "$HOME/tuxwetter-settings.dconf"
-bash scripts/tuxwetter-settings.sh import "$HOME/tuxwetter-settings.dconf"
+git clone --branch Gnome-50.1-speech-beta --single-branch \
+  https://github.com/19nkn80/Tux-Wetter-Gnome.git "$HOME/tux-wetter-speech-beta"
+gnome-extensions install --force \
+  "$HOME/tux-wetter-speech-beta/tuxwetter@tuxwetter.ch-v0.1-beta.shell-extension.zip"
 ```
 
-Die optionale automatische Standortbestimmung ist standardmässig ausgeschaltet.
-Bei Aktivierung wird die öffentliche IP-Adresse an `ipapi.co` gesendet, um den
-ungefähren Standort zu ermitteln. Die Ortssuche versteht unter anderem
-Länderhinweise wie `Luzern (CH)` und verbreitete Schreibweisen wie `Zuerich`.
+Falls der Zielordner bereits existiert, bitte einen anderen Ordnernamen
+verwenden oder einen vorhandenen Beta-Klon nach Prüfung mit `git pull`
+aktualisieren. Das GitHub-Quellcode-Archiv ist kein installierbares
+Extension-Paket.
 
-## Prüfen und paketieren
+### 3. Piper und Stimme einrichten
+
+Diese Schritte sind nur für die Vorlesefunktion erforderlich. Piper und die
+Stimme werden nicht von der Erweiterung heruntergeladen. Die folgenden Befehle
+legen Piper benutzerlokal an und verändern keine Speech-Dispatcher- oder
+Orca-Einstellungen.
+
+Falls `~/.local/share/piper-venv` oder bereits eine Stimme mit diesem Namen
+existiert, diese nicht ungeprüft überschreiben. Ist Piper dort bereits
+eingerichtet, diesen Abschnitt überspringen und mit dem Test fortfahren.
+Andernfalls:
 
 ```sh
-glib-compile-schemas --strict --dry-run gnome-extension/schemas
-gjs -m tests/weather.test.js
-gjs -m tests/speech.test.js
-gjs -m tests/location.test.js
-gjs -m tests/warnings.test.js
-gjs -m tests/supplementary.test.js
-gjs -m tests/updates.test.js
-gjs -m tests/providers.test.js
-gnome-extensions pack gnome-extension \
-  --extra-source=weather.js \
-  --extra-source=providers.js \
-  --extra-source=warnings.js \
-  --extra-source=location.js \
-  --extra-source=errors.js \
-  --extra-source=ui-language.js \
-  --extra-source=background-update.js \
-  --extra-source=update-service.js \
-  --extra-source=speech.js \
-  --extra-source=supplementary.js \
-  --extra-source=updates.js \
-  --extra-source=stylesheet.css \
-  --extra-source=LICENSE \
-  --extra-source=icons \
-  --extra-source=schemas \
-  --out-dir . \
-  --force
-mv 'tuxwetter@tuxwetter.ch.shell-extension.zip' \
-  'tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip'
+python3 -m venv "$HOME/.local/share/piper-venv"
+"$HOME/.local/share/piper-venv/bin/python" -m pip install 'piper-tts==1.8.0'
+mkdir -p "$HOME/.local/share/piper-voices"
+wget -nc -P "$HOME/.local/share/piper-voices" \
+  https://huggingface.co/Thorsten-Voice/Piper-Thorsten-CC0/resolve/main/onnx/de_DE-thorsten_cc0-medium.onnx
+wget -nc -P "$HOME/.local/share/piper-voices" \
+  https://huggingface.co/Thorsten-Voice/Piper-Thorsten-CC0/resolve/main/onnx/de_DE-thorsten_cc0-medium.onnx.json
 ```
 
-## Von GitHub installieren oder aktualisieren
+Das Modell und die JSON-Datei müssen beide unter
+`~/.local/share/piper-voices/` liegen. `wget -nc` überschreibt vorhandene
+Dateien nicht; bei einem unvollständigen Download die betreffende Datei vor
+einem erneuten Versuch prüfen.
 
-1. Öffne das [aktuelle Release (Latest Release)](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest).
-2. Lade unter „Assets“ das Installations-ZIP mit der aktuellen Versionsnummer
-   herunter, beispielsweise `tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip`.
-   Das von GitHub angebotene Quellcode-ZIP ist kein installierbares Paket.
-3. Installiere das Paket. Bei einer anderen Version oder einem anderen
-   Download-Ort den Dateinamen beziehungsweise Pfad anpassen:
+### 4. Abmelden, anmelden und aktivieren
 
-```sh
-gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip"
-```
-
-Melde dich danach unter Wayland ab und wieder an, damit GNOME die installierte
-Version einliest. Bei einer Neuinstallation aktiviere sie anschliessend:
+Melde dich über das Systemmenü ab und wieder an. Aktiviere die Erweiterung:
 
 ```sh
 gnome-extensions enable tuxwetter@tuxwetter.ch
-```
-
-Öffne die Einstellungen über den Extension Manager oder mit:
-
-```sh
 gnome-extensions prefs tuxwetter@tuxwetter.ch
 ```
 
-Wähle dort den Wetterdienst und suche deinen Ort. Zum Aktualisieren denselben
-Installationsbefehl mit dem neu heruntergeladenen ZIP ausführen und danach
-ab- und wieder anmelden. Einstellungen und Orte bleiben dabei erhalten.
+Wähle in den Einstellungen einen Ort und gegebenenfalls einen Wetterdienst.
+Öffne anschließend TuX-Wetter im GNOME-Panel und klicke auf den Lautsprecher
+rechts neben der Aktualisierungszeit. Ein erneuter Klick stoppt die Ansage.
 
-### Manuelles Update von Version 0.2
+### 5. Vorlesefunktion prüfen
 
-Version 0.2 und ältere Ausgaben von 0.4 erkennen den neuen versionierten
-ZIP-Dateinamen nicht. Deshalb ist ein Update einmalig manuell erforderlich:
+Falls keine Ausgabe erfolgt, prüfe, ob PipeWire aktiv ist und die oben genannten
+Piper-Dateien vorhanden sind. Mit diesem Test kann die Ausgabe direkt geprüft
+werden:
 
-1. Öffne das [aktuelle Release (Latest Release)](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest)
-   und lade das Installations-ZIP unter „Assets“ in `Downloads` herunter.
-2. Öffne ein Terminal und führe den folgenden Befehl für v0.5 aus. Bei einer
-   neueren Version ersetze `v0.5` im Dateinamen durch deren Versionsnummer:
+```sh
+set -o pipefail
+printf 'Wetterbericht. Aktuell ein Grad Celsius. Sonnenuntergang um sechzehn Uhr drei.\n' |
+  "$HOME/.local/share/piper-venv/bin/piper" \
+    --model "$HOME/.local/share/piper-voices/de_DE-thorsten_cc0-medium.onnx" \
+    --output-raw |
+  pw-play --raw --rate 22050 --channels 1 --format s16 -
+```
 
-   ```sh
-   gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip"
-   ```
+Die Ausgabe verwendet das aktive Standard-Audiogerät. Die installierte Stimme
+ist für die angegebenen 22050 Hz vorgesehen.
 
-3. Melde dich ab und wieder an, damit GNOME die neue Version lädt.
+## Funktionen
 
-Einstellungen und gespeicherte Orte bleiben erhalten. Anschließend erkennt die
-Updateprüfung zukünftige Releases mit versioniertem ZIP-Dateinamen.
+- Aktuelle Wetterwerte, sechs Stundenwerte und eine Fünf-Tages-Vorschau.
+- Vorlesen von Wetterwerten, Uhrzeiten, Warnungen und aktivierten Zusatzdaten;
+  ein geöffneter Temperaturverlauf wird ebenfalls angesagt.
+- Open-Meteo, DWD ICON-D2 und MeteoSwiss ICON-CH2 über Open-Meteo, GeoSphere
+  Austria sowie MET Norway / Yr. Regionale Modelle sind räumlich begrenzt.
+- Amtliche Warnungen für Deutschland, Österreich und die Schweiz; die
+  MeteoSwiss-Schnittstelle ist inoffiziell und kann sich ändern. Die Anzeige
+  ersetzt keine amtlichen Warn-Apps.
+- Optional Mondphase, Luftqualität und Regenvorschau; gespeicherte Orte,
+  Farbschemata und Temperatureinheit sind einstellbar.
+- Orca-Beschriftungen und Tastaturbedienung bleiben unabhängig von der eigenen
+  Vorlesefunktion nutzbar.
 
-TuX-Wetter prüft nach dem Start und anschließend täglich im Hintergrund das
-aktuelle GitHub-Release und vergleicht dessen Versionsnummer mit der
-installierten Version. Ist der Bildschirm gesperrt,
-wird der Dialog bis zur Entsperrung zurückgestellt. In den Einstellungen wird
-ebenfalls beim Öffnen geprüft; mit „Jetzt suchen“ kann die Prüfung erneut
-gestartet werden. Bei einem Treffer öffnet sich ein Dialog mit „Update“ und
-„Abbrechen“. Nur nach Zustimmung wird das Release-ZIP heruntergeladen, anhand
-der GitHub-SHA-256-Prüfsumme geprüft und mit `gnome-extensions install --force`
-installiert. Nach erfolgreicher Prüfung der installierten Version meldet ein
-Dialog den Erfolg und bietet „Abmelden“ oder „Jetzt nicht abmelden“ an.
-„Abmelden“ öffnet den regulären GNOME-Abmeldedialog; danach wieder anmelden.
-Bei einem Fehler wird dieser angezeigt; bei „Abbrechen“ wird nichts installiert.
-Alternativ lässt sich das Release weiterhin manuell öffnen.
-Der Update-Check verwendet öffentliche GitHub-Releases; bei einem privaten
-Repository oder ohne veröffentlichtes Release meldet er, dass kein Release
-gefunden wurde. Ein veröffentlichtes Release braucht einen numerischen Tag,
-beispielsweise `v0.5`, und das installierbare ZIP als Asset.
+Open-Meteo ist in der kostenlosen API nur für nicht-kommerzielle Nutzung
+vorgesehen. GeoSphere-Daten stehen unter CC BY 4.0; bei MET Norway gelten
+CC BY 4.0 und NLOD 2.0. Der berechnete Böenhinweis ist keine amtliche Warnung.
+Die optionale IP-Standortbestimmung ist standardmäßig ausgeschaltet und sendet
+bei Aktivierung die öffentliche IP-Adresse an ipapi.co.
 
-## Ein Release erstellen
+## Updates und Rückkehr zur stabilen Version
 
-Erzeuge das Paket mit dem obigen `gnome-extensions pack`-Befehl und veröffentliche
-es als Asset eines GitHub-Releases. Version 0.5 trägt den Tag `v0.5`.
-Folgende Releases müssen einen höheren numerischen Tag erhalten, zum Beispiel
-`v0.6`. Der GitHub-Actions-Workflow veröffentlicht beim Push eines Versions-Tags
-das im Repository enthaltene ZIP als Release-Asset, nachdem er Paketinhalt und
-Versionsnummer gegen den Quellcode geprüft hat. Dafür muss GitHub Actions im
-Repository aktiviert sein. Zuvor das ZIP neu erzeugen und mit dem Quellcode
-committen; bei einer neuen Version den Dateinamen und Installationsbefehl
-entsprechend anpassen und das bisherige ZIP aus dem Repository entfernen. Nach
-dem Hochladen entfernt der Workflow ältere TuX-Wetter-Installations-ZIPs aus
-den GitHub-Releases. GitHubs automatisch erzeugte Quellcode-Archive bleiben
-erhalten.
+Die automatische Release-Updateprüfung ist in dieser Beta deaktiviert: Ein
+stabiles GitHub-Release ist kein Update für den Beta-Branch. Für neue
+Beta-Stände den Beta-Klon aktualisieren und das dortige Installations-ZIP
+erneut mit `gnome-extensions install --force` installieren; danach ab- und
+wieder anmelden. Lokale Änderungen im Klon vorher prüfen.
 
-## Inhalt
+Zur stabilen Version das Installations-ZIP des
+[aktuellen Releases](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest)
+herunterladen und mit `gnome-extensions install --force DATEINAME` installieren.
+Anschließend ab- und wieder anmelden. Piper und die Stimme bleiben dabei auf
+dem System und können bei Bedarf getrennt entfernt werden.
 
-- `gnome-extension/`: Erweiterung, Einstellungen, Wetterparser, Schema und Symbole
-- `scripts/tuxwetter-settings.sh`: dconf-Sicherung und Wiederherstellung
-- `tests/`: Tests für Wetterdaten, Warnungen, Ortssuche, Standort und Updates
+## Entwicklung und Tests
 
-Der berechnete Böen-Windhinweis ist keine amtliche Warnung.
+Im Projektordner:
+
+```sh
+glib-compile-schemas --strict --dry-run gnome-extension/schemas
+for test in tests/*.test.js; do gjs -m "$test" || break; done
+```
+
+Die Erweiterung liegt in `gnome-extension/`, die Tests in `tests/`. Der
+Installationsweg und die verwendeten Paketquellen sind in dieser Anleitung
+beschrieben. Quellcode und Erweiterung stehen unter GPL-3.0-or-later; die
+Piper-Stimme wird vom Anbieter unter CC0 bereitgestellt.

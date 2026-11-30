@@ -5,6 +5,7 @@
   "license": "GPL-3.0-or-later",
   "shell-version": ["50"],
   "settings-schema": "org.gnome.shell.extensions.tuxwetter",
-  "version": 5,
-  "version-name": "0.5"
+  "version": 1,
+  "version-name": "0.1 Beta",
+  "update-channel": "speech-beta"
 }

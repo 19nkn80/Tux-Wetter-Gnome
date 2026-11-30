@@ -34,6 +34,7 @@ import {IP_LOCATION_URL, parseIpLocation} from './location.js';
 import {displayError} from './errors.js';
 import {isGerman, text} from './ui-language.js';
 import {BackgroundUpdates} from './background-update.js';
+import {isSpeechBeta} from './updates.js';
 import {piperCommand, playbackCommand, weatherAnnouncement} from './speech.js';
 import {
     airQualityLevel,
@@ -151,7 +152,7 @@ export default class TuxWetterExtension extends Extension {
         this._refresh();
         Main.panel.addToStatusArea(this.uuid, this._button);
         this._buttonAdded = true;
-        this._backgroundUpdates = new BackgroundUpdates(
+        this._backgroundUpdates = isSpeechBeta(this.metadata) ? null : new BackgroundUpdates(
             this.metadata['version-name'] ?? String(this.metadata.version));
     }
 
@@ -784,6 +785,13 @@ export default class TuxWetterExtension extends Extension {
             text('Datenquelle öffnen', 'Open data source'));
         source.x_expand = true;
         footer.add_child(source);
+        if (this._lastUpdated) {
+            const time = new Intl.DateTimeFormat(isGerman() ? 'de' : 'en', {
+                hour: '2-digit',
+                minute: '2-digit',
+            }).format(this._lastUpdated);
+            footer.add_child(this._label(time, 'tuxwetter-updated'));
+        }
         this._speechButton = null;
         if (isGerman()) {
             this._speechButton = this._iconButton(
@@ -792,13 +800,6 @@ export default class TuxWetterExtension extends Extension {
                 () => this._toggleSpeech(),
                 this._speechProcess ? 'Vorlesen abbrechen' : 'Wetter vorlesen');
             footer.add_child(this._speechButton);
-        }
-        if (this._lastUpdated) {
-            const time = new Intl.DateTimeFormat(isGerman() ? 'de' : 'en', {
-                hour: '2-digit',
-                minute: '2-digit',
-            }).format(this._lastUpdated);
-            footer.add_child(this._label(time, 'tuxwetter-updated'));
         }
         footer.add_child(this._iconButton(
             'view-refresh-symbolic', 'tuxwetter-footer-button',
@@ -838,13 +839,31 @@ export default class TuxWetterExtension extends Extension {
         }
 
         const place = this._currentPlace();
-        const result = this._warningResults.get(this._warningKey(place));
-        const warnings = result?.status === 'available' ? result.warnings : [];
+        const warningResults = this._settings.get_boolean('show-warnings')
+            ? this._allPlaces().map(item => ({
+                name: item.name,
+                current: this._warningKey(item) === this._warningKey(place),
+                result: this._warningResults.get(this._warningKey(item)),
+            }))
+            : [];
         let announcement;
         try {
             announcement = weatherAnnouncement(
                 place.name, this._forecast,
-                this._settings.get_boolean('use-fahrenheit'), warnings);
+                this._settings.get_boolean('use-fahrenheit'), {
+                    showFeelsLike: this._settings.get_boolean('show-feels-like'),
+                    showDetails: this._settings.get_boolean('show-details'),
+                    showMoon: this._settings.get_boolean('show-moon'),
+                    showAirQuality: this._settings.get_boolean('show-air-quality'),
+                    showRainDetails: this._settings.get_boolean('show-rain-details'),
+                    supplementary: this._supplementary,
+                    supplementaryErrors: this._supplementaryErrors,
+                    moonPhase: this._supplementary.moon
+                        ? this._moonPhase(this._supplementary.moon.phase) : null,
+                    selectedForecastDate: this._selectedForecastDate,
+                    warningResults,
+                    error: this._error,
+                });
         } catch (error) {
             console.error(`TuX-Wetter: Vorlesetext konnte nicht erstellt werden: ${error.message}`);
             Main.notify('TuX-Wetter', 'Der Wetterbericht kann nicht vorgelesen werden.');
