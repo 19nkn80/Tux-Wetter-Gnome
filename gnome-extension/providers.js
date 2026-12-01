@@ -4,7 +4,7 @@
 import {forecastUrl, parseForecast} from './weather.js';
 
 const MET_NORWAY_USER_AGENT =
-    'TuXWetterGnome/0.5 (https://github.com/19nkn80/Tux-Wetter-Gnome)';
+    'TuXWetterGnome/0.6 (https://github.com/19nkn80/Tux-Wetter-Gnome)';
 
 export const WEATHER_PROVIDERS = [
     {
@@ -49,8 +49,8 @@ export const WEATHER_PROVIDERS = [
     },
 ];
 
-export function forecastRequest(providerId, latitude, longitude) {
-    const standardUrl = forecastUrl(latitude, longitude);
+export function forecastRequest(providerId, latitude, longitude, days = 5) {
+    const standardUrl = forecastUrl(latitude, longitude, days);
     switch (providerId) {
     case 'open-meteo':
         return {url: standardUrl, headers: {}};
@@ -362,7 +362,7 @@ function aggregateForecastRows(rows) {
             code: row.code,
             isDay: row.isDay,
         })),
-        days: days.slice(1, 6),
+        days: days.slice(1, 11),
         updatedAt: new Date(),
     };
 }

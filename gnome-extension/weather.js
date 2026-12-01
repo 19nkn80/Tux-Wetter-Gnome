@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 R.Bruns
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-export function forecastUrl(latitude, longitude) {
+export function forecastUrl(latitude, longitude, days = 5) {
     if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)
         throw new Error('Ungültiger Breitengrad.');
     if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)
         throw new Error('Ungültiger Längengrad.');
+    if (!Number.isInteger(days) || days < 5 || days > 10)
+        throw new Error('Die Anzahl der Vorhersagetage muss zwischen 5 und 10 liegen.');
 
     const params = {
         latitude: String(latitude),
@@ -14,7 +16,7 @@ export function forecastUrl(latitude, longitude) {
         hourly: 'temperature_2m,apparent_temperature,weather_code,is_day,precipitation,precipitation_probability,wind_gusts_10m',
         daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum,sunrise,sunset,uv_index_max',
         timezone: 'auto',
-        forecast_days: '6',
+        forecast_days: String(days + 1),
     };
     const query = Object.entries(params)
         .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
@@ -136,7 +138,7 @@ export function parseForecast(data) {
     };
     const today = dayAt(0);
     const days = [];
-    for (let i = 1; i < daily.time.length && days.length < 5; i++) {
+    for (let i = 1; i < daily.time.length && i <= 10; i++) {
         const day = dayAt(i);
         if (day)
             days.push(day);

@@ -144,6 +144,23 @@ export default class TuxWetterPreferences extends ExtensionPreferences {
         settings.bind('show-details', details, 'active', Gio.SettingsBindFlags.DEFAULT);
         displayGroup.add(details);
 
+        const forecastDays = [5, 6, 7, 8, 9, 10];
+        const forecastDaysRow = new Adw.ComboRow({
+            title: text('Vorhersagetage', 'Forecast days'),
+            subtitle: text(
+                'Ab morgen. Open-Meteo: bis 10; MET Norway: bis 9 Tage im Voraus. DWD ICON-D2: 48 Stunden, MeteoSwiss ICON-CH2: 120 Stunden, GeoSphere: 60 Stunden. Verfügbare Tage können variieren.',
+                'Starting tomorrow. Open-Meteo: up to 10; MET Norway: up to 9 days ahead. DWD ICON-D2: 48 hours, MeteoSwiss ICON-CH2: 120 hours, GeoSphere: 60 hours. Available days may vary.'),
+            model: Gtk.StringList.new(forecastDays.map(days =>
+                text(`${days} Tage`, `${days} days`))),
+        });
+        forecastDaysRow.selected = forecastDays.indexOf(settings.get_int('forecast-days'));
+        forecastDaysRow.connect('notify::selected', () => {
+            const days = forecastDays[forecastDaysRow.selected];
+            if (days)
+                settings.set_int('forecast-days', days);
+        });
+        displayGroup.add(forecastDaysRow);
+
         const lightCard = new Adw.SwitchRow({
             title: text('Helle Karte verwenden', 'Use a light weather card'),
         });

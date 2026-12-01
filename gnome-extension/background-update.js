@@ -21,7 +21,7 @@ export class BackgroundUpdates {
         this._busy = false;
         this._dialog = null;
         this._retryTimeout = 0;
-        this._initialTimeout = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 20, () => {
+        this._initialTimeout = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._initialTimeout = 0;
             this._check();
             return GLib.SOURCE_REMOVE;

@@ -22,6 +22,9 @@ function timestampAfter(hours) {
 const dwdRequest = forecastRequest('dwd-icon-d2', 47.05, 8.306);
 assert(dwdRequest.url.includes('models=dwd_icon_d2'),
     'DWD should select the ICON-D2 model');
+assert(forecastRequest('open-meteo', 47.05, 8.306, 10).url.includes('forecast_days=11') &&
+    forecastRequest('dwd-icon-d2', 47.05, 8.306, 7).url.includes('forecast_days=8'),
+    'Open-Meteo requests should include today in the selected horizon');
 const swissRequest = forecastRequest('meteoswiss-icon-ch2', 47.05, 8.306);
 assert(swissRequest.url.includes('models=meteoswiss_icon_ch2'),
     'MeteoSwiss should select the ICON-CH2 model');
@@ -101,6 +104,14 @@ assert(metNorwayForecast.windWarning?.level === 1,
     'MET Norway gusts should trigger the shared wind advisory');
 assert(metNorwayForecast.days[0].precipitationSum > 0,
     'MET Norway period precipitation should be aggregated into daily amounts');
+const extendedMet = Array.from({length: 11 * 24}, (_, index) => ({
+    time: timestampAfter(index + 1),
+    data: {instant: {details: {air_temperature: 8}}},
+}));
+const extendedForecast = parseProviderForecast({properties: {timeseries: extendedMet}}, 'met-norway');
+assert(extendedForecast.days.length === 10 &&
+    Object.keys(extendedForecast.hourlyByDate).length >= 11,
+    'row-based providers should retain ten future days and their hourly curves');
 
 let rejectedUnknownProvider = false;
 try {

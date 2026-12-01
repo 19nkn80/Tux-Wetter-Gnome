@@ -19,6 +19,20 @@ const url = forecastUrl(47.0505, 8.3064);
 assert(url.startsWith('https://api.open-meteo.com/v1/forecast?'), 'forecast URL should use Open-Meteo');
 assert(url.includes('latitude=47.0505'), 'latitude should be included');
 assert(url.includes('timezone=auto'), 'local timezone should be requested');
+assert(url.includes('forecast_days=6'), 'default request should include today and five future days');
+for (let days = 5; days <= 10; days++) {
+    assert(forecastUrl(47.05, 8.3, days).includes(`forecast_days=${days + 1}`),
+        `${days} future days should include today in the request`);
+}
+for (const days of [4, 11, 5.5]) {
+    let rejected = false;
+    try {
+        forecastUrl(47.05, 8.3, days);
+    } catch {
+        rejected = true;
+    }
+    assert(rejected, 'invalid forecast lengths should be rejected');
+}
 const params = Object.fromEntries(url.split('?')[1].split('&').map(part =>
     part.split('=').map(decodeURIComponent)));
 assert(!params.current.includes('precipitation_probability'),
@@ -101,6 +115,32 @@ assert(forecast.sunrise === '07:20' && forecast.sunset === '17:01',
 assert(forecast.uvIndex === 2.1, 'daily UV index should be parsed');
 assert(forecast.windWarning?.gust === 50 && forecast.windWarning.level === 1,
     'wind gusts should trigger the advisory threshold');
+const extendedDates = Array.from({length: 11}, (_, i) =>
+    `2026-11-${String(14 + i).padStart(2, '0')}`);
+const extendedForecast = parseForecast({
+    current: {time: '2026-11-14T09:00', temperature_2m: 8, weather_code: 3},
+    hourly: {time: ['2026-11-14T09:00'], temperature_2m: [8], weather_code: [3]},
+    daily: {
+        time: extendedDates,
+        temperature_2m_max: extendedDates.map((_, i) => i),
+        temperature_2m_min: extendedDates.map((_, i) => -i),
+    },
+});
+assert(extendedForecast.days.length === 10 &&
+    extendedForecast.days[0].date === '2026-11-15' &&
+    extendedForecast.days[9].date === '2026-11-24',
+    'forecast should retain ten future calendar days excluding today');
+const incompleteForecast = parseForecast({
+    current: {time: '2026-11-14T09:00', temperature_2m: 8, weather_code: 3},
+    hourly: {time: ['2026-11-14T09:00'], temperature_2m: [8], weather_code: [3]},
+    daily: {
+        time: extendedDates,
+        temperature_2m_max: extendedDates.map((_, i) => i <= 2 ? i : null),
+        temperature_2m_min: extendedDates.map((_, i) => i <= 2 ? -i : null),
+    },
+});
+assert(incompleteForecast.days.length === 2,
+    'unavailable model days should not be fabricated to fill the selected horizon');
 assert(conditionForCode(95, true, 'de') === 'Gewitter', 'German weather description should be available');
 assert(conditionForCode(95, true, 'en') === 'Thunderstorm', 'English weather description should be available');
 assert(conditionForCode(95, true, true) === 'Gewitter', 'German boolean locale should be supported');

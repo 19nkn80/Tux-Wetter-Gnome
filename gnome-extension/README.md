@@ -1,15 +1,16 @@
 # TuX-Wetter für GNOME
 
-TuX-Wetter **0.5** ist eine native GNOME-Shell-Erweiterung für GNOME 50 unter
+TuX-Wetter **0.6** ist eine native GNOME-Shell-Erweiterung für GNOME 50 unter
 Ubuntu 26.04.1. Die Wetterkarte verwendet die originalen TuX-Wetter-Symbole, zeigt das aktuelle Wetter,
 gefühlt, Wind, Regenwahrscheinlichkeit, Luftfeuchtigkeit, sechs Stundenwerte, eine
-Fünf-Tage-Vorschau mit Temperaturspanne und Niederschlag sowie Sonnenzeiten und UV-Index.
+Vorschau für fünf bis zehn zukünftige Tage mit Temperaturspanne und Niederschlag
+sowie Sonnenzeiten und UV-Index.
 Es handelt sich um einen GNOME-Fork des KDE-Widgets **TuX-Wetter 1.5 von
 Mastertac**. Die Oberfläche und mehrsprachigen Warntexte folgen der eingestellten
 Systemsprache (Deutsch oder Englisch).
 Orte lassen sich über die Open-Meteo-Geocodierung suchen und speichern; Farbschema,
 Temperatureinheit und Aktualisierungsintervall sind einstellbar.
-Die Erweiterung prüft im Hintergrund und in den Einstellungen auf neue
+Die Erweiterung prüft beim Laden, täglich im Hintergrund und in den Einstellungen auf neue
 GitHub-Releases. Ein Update wird erst nach Bestätigung im Dialog heruntergeladen
 und installiert. Nach Erfolg bietet ein Dialog das Abmelden an; anschließend
 bitte wieder anmelden. Fehler werden angezeigt.
@@ -17,6 +18,11 @@ Auswählbar sind Open-Meteo, DWD ICON-D2 und MeteoSwiss ICON-CH2 (beide über
 Open-Meteo), GeoSphere Austria sowie MET Norway / Yr. Die Anbieterauswahl und
 die dazugehörigen Prognose-APIs bleiben unverändert. GeoSphere deckt den
 erweiterten Alpenraum ab; seine Vorhersage-API ist eine Vorabversion.
+Die Zahl der Vorhersagetage ab morgen ist zwischen 5 und 10 einstellbar.
+Open-Meteo (automatisch) ermöglicht 10 zukünftige Tage, MET Norway bis
+9 Tage im Voraus. DWD ICON-D2 bietet bis 48 Stunden, MeteoSwiss ICON-CH2
+bis 120 Stunden und GeoSphere bis 60 Stunden; je nach Datenlage können
+weniger Kalendertage verfügbar sein.
 
 Die Erweiterung zeigt amtliche Warnungen von DWD, GeoSphere Austria und
 MeteoSwiss. Die MeteoSwiss-Warnungen verwenden eine undokumentierte App-API,
@@ -36,6 +42,12 @@ den manuellen Export und Import bei (`scripts/tuxwetter-settings.sh`).
 Eine Stationsmessung der nächstgelegenen Wetterstation ist noch nicht
 integriert. Prognosewerte werden nicht als Messwerte ausgegeben. Der
 Windhinweis basiert auf vorhergesagten Böen und ist keine amtliche Warnung.
+
+## Änderungen in Version 0.6
+
+Die Tagesvorschau lässt sich auf fünf bis zehn Tage einstellen; die verfügbare
+Anzahl hängt vom Wetterdienst ab. Die automatische Updateprüfung startet
+bereits beim Laden der Erweiterung.
 
 ## Änderungen in Version 0.5
 
@@ -77,15 +89,15 @@ gnome-extensions pack gnome-extension \
   --out-dir . \
   --force
 mv 'tuxwetter@tuxwetter.ch.shell-extension.zip' \
-  'tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip'
+  'tuxwetter@tuxwetter.ch-v0.6.shell-extension.zip'
 ```
 
 Für Installation oder Update wird das ZIP von der
 [Seite des aktuellen Releases (Latest Release)](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest)
-unter „Assets“ heruntergeladen. Für v0.5 lautet der Installationsbefehl:
+unter „Assets“ heruntergeladen. Für v0.6 lautet der Installationsbefehl:
 
 ```sh
-gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip"
+gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.6.shell-extension.zip"
 ```
 
 Bei einer neueren Version die Versionsnummer im Dateinamen entsprechend ändern.
@@ -109,10 +121,10 @@ gnome-extensions prefs tuxwetter@tuxwetter.ch
 Version 0.2 und ältere Ausgaben von 0.4 erkennen den neuen ZIP-Dateinamen nicht.
 Lade deshalb das
 Installations-ZIP des [aktuellen Releases (Latest Release)](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest)
-unter „Assets“ in `Downloads` herunter und führe für v0.5 im Terminal aus:
+unter „Assets“ in `Downloads` herunter und führe für v0.6 im Terminal aus:
 
 ```sh
-gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.5.shell-extension.zip"
+gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.6.shell-extension.zip"
 ```
 
 Bei einer neueren Version die Versionsnummer im Dateinamen anpassen. Danach

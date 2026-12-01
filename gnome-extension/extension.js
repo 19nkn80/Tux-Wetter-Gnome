@@ -140,6 +140,8 @@ export default class TuxWetterExtension extends Extension {
                 this._refreshAutomaticLocation();
             } else if (key === 'location-name') {
                 this._refresh();
+            } else if (key === 'forecast-days') {
+                this._refresh();
             } else {
                 this._render();
                 if (key === 'update-interval')
@@ -498,7 +500,7 @@ export default class TuxWetterExtension extends Extension {
             this._dwdWarningsPromise = this._requestText(
                 dwdWarningsUrl(),
                 {
-                    'User-Agent': 'TuXWetterGnome/0.5 (https://github.com/19nkn80/Tux-Wetter-Gnome)',
+                    'User-Agent': 'TuXWetterGnome/0.6 (https://github.com/19nkn80/Tux-Wetter-Gnome)',
                     'Accept-Language': isGerman() ? 'de' : 'en',
                 },
                 cancellable).catch(error => {
@@ -565,7 +567,8 @@ export default class TuxWetterExtension extends Extension {
             request = forecastRequest(
                 provider,
                 this._settings.get_double('latitude'),
-                this._settings.get_double('longitude'));
+                this._settings.get_double('longitude'),
+                this._settings.get_int('forecast-days'));
         } catch (error) {
             this._error = displayError(error);
             this._render();
@@ -699,7 +702,20 @@ export default class TuxWetterExtension extends Extension {
             card.add_style_class_name(`tuxwetter-card-${palette}`);
         if (this._settings.get_boolean('light-card'))
             card.add_style_class_name('tuxwetter-card-light');
-        cardItem.add_child(card);
+        const forecastDays = this._settings.get_int('forecast-days');
+        if (forecastDays > 5) {
+            const workArea = Main.layoutManager.getWorkAreaForMonitor(
+                Main.layoutManager.primaryIndex);
+            const scroll = new St.ScrollView({
+                style: `max-height: ${Math.max(200, workArea.height - 100)}px;`,
+                hscrollbar_policy: St.PolicyType.NEVER,
+                vscrollbar_policy: St.PolicyType.AUTOMATIC,
+                child: card,
+            });
+            cardItem.add_child(scroll);
+        } else {
+            cardItem.add_child(card);
+        }
         menu.addMenuItem(cardItem);
 
         const header = new St.BoxLayout({style_class: 'tuxwetter-header'});
@@ -731,8 +747,14 @@ export default class TuxWetterExtension extends Extension {
                 this._addAirQuality(card);
             if (this._settings.get_boolean('show-rain-details'))
                 this._addRainOutlook(card);
-            if (forecast.days.length)
-                this._addDailyForecast(card, forecast.days, fahrenheit, forecast.hourlyByDate);
+            const days = forecast.days.slice(0, forecastDays);
+            if (days.length)
+                this._addDailyForecast(card, days, fahrenheit, forecast.hourlyByDate);
+            if (days.length < forecastDays)
+                card.add_child(this._label(
+                    text(`Derzeit ${days.length} von ${forecastDays} gewünschten Vorhersagetagen verfügbar.`,
+                        `Currently ${days.length} of ${forecastDays} requested forecast days are available.`),
+                    'tuxwetter-message'));
         } else if (!this._error) {
             card.add_child(this._label(
                 text('Wetterdaten werden geladen …', 'Loading weather …'),

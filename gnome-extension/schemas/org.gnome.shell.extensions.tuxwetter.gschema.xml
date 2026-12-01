@@ -35,6 +35,11 @@
       <default>true</default>
       <summary>Sonnenaufgang, Sonnenuntergang und UV-Index anzeigen</summary>
     </key>
+    <key name="forecast-days" type="i">
+      <default>5</default>
+      <range min="5" max="10"/>
+      <summary>Anzahl der zukünftigen Vorhersagetage</summary>
+    </key>
     <key name="show-moon" type="b">
       <default>true</default>
       <summary>Mondphase und Mondzeiten anzeigen</summary>
