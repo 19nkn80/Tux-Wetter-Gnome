@@ -49,6 +49,18 @@ const nextRelease = {
 };
 assert(updateAsset(nextRelease, '0.4')?.version === '0.5',
     'version 0.4 must detect the versioned 0.5 update');
+const patchRelease = {
+    ...nextRelease,
+    tag_name: 'v0.7.1',
+    html_url: 'https://github.com/19nkn80/Tux-Wetter-Gnome/releases/tag/v0.7.1',
+    assets: [{
+        ...nextRelease.assets[0],
+        name: 'tuxwetter@tuxwetter.ch-v0.7.1.shell-extension.zip',
+        browser_download_url: 'https://github.com/19nkn80/Tux-Wetter-Gnome/releases/download/v0.7.1/tuxwetter%40tuxwetter.ch-v0.7.1.shell-extension.zip',
+    }],
+};
+assert(updateAsset(patchRelease, '0.6')?.version === '0.7.1',
+    'version 0.6 must detect the versioned 0.7.1 update');
 for (const asset of [
     {...releaseWithAsset.assets[0], browser_download_url: 'https://example.com/update.zip'},
     {...releaseWithAsset.assets[0], name: 'tuxwetter@tuxwetter.ch-v0.3.shell-extension.zip'},

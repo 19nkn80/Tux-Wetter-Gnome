@@ -7,12 +7,15 @@ import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
 import St from 'gi://St';
 
+import * as CheckBox from 'resource:///org/gnome/shell/ui/checkBox.js';
+import * as Dialog from 'resource:///org/gnome/shell/ui/dialog.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {conditionForCode, iconForCode} from './weather.js';
+import {conditionForCode, copyableWeatherValues, iconForCode, windArrow} from './weather.js';
 import {
     forecastRequest,
     parseProviderForecast,
@@ -82,6 +85,7 @@ export default class TuxWetterExtension extends Extension {
         this._supplementaryCancellable = null;
         this._supplementarySerial = 0;
         this._supplementaryLocationKey = '';
+        this._dialogs = new Set();
         this._loadSupplementaryCache();
 
         this._button = new PanelMenu.Button(0.0, 'TuX-Wetter', false);
@@ -114,12 +118,20 @@ export default class TuxWetterExtension extends Extension {
             }
             return Clutter.EVENT_PROPAGATE;
         });
-        this._button.connect('button-press-event', (_button, event) => {
-            if (event.get_button() !== 3)
+        this._contextMenu = new PopupMenu.PopupMenu(this._button, 0.0, St.Side.TOP);
+        Main.uiGroup.add_child(this._contextMenu.actor);
+        this._contextMenu.actor.hide();
+        Main.panel.menuManager.addMenu(this._contextMenu);
+        this._buildContextMenu();
+        const openContextMenu = (_actor, event) => {
+            if (event.type() !== Clutter.EventType.BUTTON_PRESS || event.get_button() !== 3)
                 return Clutter.EVENT_PROPAGATE;
-            this._cyclePlace(1);
+            this._button.menu.close();
+            this._contextMenu.toggle();
             return Clutter.EVENT_STOP;
-        });
+        };
+        this._button.connect('captured-event', openContextMenu);
+        this._button.menu.actor.connect('captured-event', openContextMenu);
         this._settingsChangedId = this._settings.connect('changed', (_settings, key) => {
             if (key === 'latitude' || key === 'longitude' || key === 'weather-provider' ||
                 key === 'location-country' || key === 'location-postcodes') {
@@ -159,6 +171,11 @@ export default class TuxWetterExtension extends Extension {
     disable() {
         this._backgroundUpdates?.stop();
         this._backgroundUpdates = null;
+        for (const dialog of this._dialogs)
+            dialog.close();
+        this._dialogs.clear();
+        this._contextMenu?.destroy();
+        this._contextMenu = null;
         if (this._refreshTimeout) {
             GLib.source_remove(this._refreshTimeout);
             this._refreshTimeout = 0;
@@ -200,6 +217,164 @@ export default class TuxWetterExtension extends Extension {
             this._refresh();
             return GLib.SOURCE_CONTINUE;
         });
+    }
+
+    _buildContextMenu() {
+        const addItem = (label, action) => {
+            const item = new PopupMenu.PopupMenuItem(label);
+            item.connect('activate', action);
+            this._contextMenu.addMenuItem(item);
+        };
+        addItem(text('Werte kopieren', 'Copy values'), () => this._showCopyDialog());
+        addItem(text('Nach GitHub-Updates suchen', 'Check for GitHub updates'),
+            () => this._backgroundUpdates.checkNow());
+        addItem(text('GitHub-Projekt öffnen', 'Open GitHub project'),
+            () => this._openProject());
+        this._contextMenu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        addItem(text('Über …', 'About…'), () => this._showAboutDialog());
+        addItem(text('Einrichten', 'Preferences'), () => this.openPreferences());
+        addItem(text('GNOME-Erweiterung entfernen', 'Remove GNOME extension'),
+            () => this._confirmUninstall());
+    }
+
+    _openDialog(dialog) {
+        this._dialogs.add(dialog);
+        dialog.connect('destroy', () => this._dialogs.delete(dialog));
+        if (!dialog.open()) {
+            dialog.destroy();
+            Main.notify('TuX-Wetter', text('Das Fenster konnte nicht geöffnet werden.',
+                'Could not open the dialog.'));
+        }
+    }
+
+    _showCopyDialog() {
+        const dialog = new ModalDialog.ModalDialog();
+        dialog.contentLayout.add_child(new Dialog.MessageDialogContent({
+            title: text('Werte kopieren', 'Copy values'),
+            description: text('Wähle die Wetterwerte aus:', 'Select the weather values:'),
+        }));
+        const forecast = this._forecast;
+        const fahrenheit = this._settings.get_boolean('use-fahrenheit');
+        const language = isGerman();
+        const moon = this._supplementary.moon;
+        const moonCurrent = moon && moon.date === new Intl.DateTimeFormat('en-CA', {
+            timeZone: moon.timeZone || 'UTC',
+        }).format(new Date());
+        const values = copyableWeatherValues(forecast, moonCurrent ? moon : null, fahrenheit, language);
+        const checks = new Map();
+        for (const item of values) {
+            const check = new CheckBox.CheckBox(`${item.label}: ${item.value ?? text('Nicht verfügbar', 'Unavailable')}`);
+            check.checked = item.value !== null;
+            check.reactive = item.value !== null;
+            check.can_focus = item.value !== null;
+            checks.set(item.key, check);
+            dialog.contentLayout.add_child(check);
+        }
+        dialog.addButton({
+            label: text('Abbrechen', 'Cancel'),
+            key: Clutter.KEY_Escape,
+            action: () => dialog.close(),
+        });
+        const copyButton = dialog.addButton({
+            label: text('Kopieren', 'Copy'),
+            default: true,
+            action: () => {
+                const selected = values.filter(item => checks.get(item.key).checked)
+                    .map(item => `${item.label}: ${item.value}`);
+                if (!selected.length)
+                    return;
+                St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, selected.join('\n'));
+                dialog.close();
+            },
+        });
+        const updateCopyButton = () => {
+            copyButton.reactive = values.some(item => checks.get(item.key).checked);
+            copyButton.can_focus = copyButton.reactive;
+        };
+        for (const check of checks.values())
+            check.connect('notify::checked', updateCopyButton);
+        updateCopyButton();
+        if (!moonCurrent) {
+            const cancellable = new Gio.Cancellable();
+            dialog.connect('destroy', () => cancellable.cancel());
+            const item = values.find(value => value.key === 'moon');
+            const check = checks.get('moon');
+            check.setLabel(`${item.label}: ${text('Wird geladen …', 'Loading…')}`);
+            this._requestJson(moonRequestUrl(
+                this._settings.get_double('latitude'), this._settings.get_double('longitude')),
+            {}, cancellable).then(data => {
+                if (cancellable.is_cancelled())
+                    return;
+                const parsed = parseMoonData(data);
+                item.value = copyableWeatherValues(null, parsed, fahrenheit, language)
+                    .find(value => value.key === 'moon').value;
+                check.setLabel(`${item.label}: ${item.value ?? text('Nicht verfügbar', 'Unavailable')}`);
+                check.reactive = item.value !== null;
+                check.can_focus = item.value !== null;
+                check.checked = item.value !== null;
+                updateCopyButton();
+            }).catch(error => {
+                if (cancellable.is_cancelled())
+                    return;
+                console.error(`TuX-Wetter: Could not load moon data for copying: ${error.message}`);
+                check.setLabel(`${item.label}: ${text('Nicht verfügbar', 'Unavailable')}`);
+            });
+        }
+        this._openDialog(dialog);
+    }
+
+    _showAboutDialog() {
+        const dialog = new ModalDialog.ModalDialog();
+        dialog.contentLayout.add_child(new Dialog.MessageDialogContent({
+            title: 'TuX-Wetter',
+            description: text(
+                `Version ${this.metadata['version-name'] ?? this.metadata.version}\nGNOME-Fork von TuX-Wetter von Mastertac.`,
+                `Version ${this.metadata['version-name'] ?? this.metadata.version}\nGNOME fork of TuX-Wetter by Mastertac.`),
+        }));
+        dialog.addButton({label: text('Schließen', 'Close'), key: Clutter.KEY_Escape,
+            default: true, action: () => dialog.close()});
+        this._openDialog(dialog);
+    }
+
+    _openProject() {
+        try {
+            if (!Gio.AppInfo.launch_default_for_uri(
+                'https://github.com/19nkn80/Tux-Wetter-Gnome', null))
+                throw new Error('No application is available to open the project');
+        } catch (error) {
+            console.error(`TuX-Wetter: ${error.message}`);
+            Main.notify('TuX-Wetter', text('Das GitHub-Projekt konnte nicht geöffnet werden.',
+                'Could not open the GitHub project.'));
+        }
+    }
+
+    _confirmUninstall() {
+        const dialog = new ModalDialog.ModalDialog();
+        dialog.contentLayout.add_child(new Dialog.MessageDialogContent({
+            title: text('TuX-Wetter entfernen?', 'Remove TuX-Wetter?'),
+            description: text('Die Erweiterung wird deinstalliert. Einstellungen und Orte bleiben erhalten.',
+                'The extension will be uninstalled. Settings and saved locations will be kept.'),
+        }));
+        dialog.addButton({label: text('Abbrechen', 'Cancel'), key: Clutter.KEY_Escape,
+            default: true, action: () => dialog.close()});
+        dialog.addButton({label: text('Entfernen', 'Remove'), action: () => {
+            dialog.close();
+            Gio.DBus.session.call('org.gnome.Shell.Extensions', '/org/gnome/Shell/Extensions',
+                'org.gnome.Shell.Extensions', 'UninstallExtension',
+                new GLib.Variant('(s)', [this.uuid]), new GLib.VariantType('(b)'),
+                Gio.DBusCallFlags.NONE, -1, null, (connection, result) => {
+                    try {
+                        const [success] = connection.call_finish(result).deepUnpack();
+                        if (!success)
+                            throw new Error('GNOME Shell did not uninstall the extension');
+                    } catch (error) {
+                        console.error(`TuX-Wetter: Could not uninstall: ${error.message}`);
+                        Main.notify('TuX-Wetter', text('Die Erweiterung konnte nicht entfernt werden.',
+                            'Could not remove the extension.'));
+                    }
+                });
+        }});
+        this._openDialog(dialog);
     }
 
     _currentPlace() {
@@ -500,7 +675,7 @@ export default class TuxWetterExtension extends Extension {
             this._dwdWarningsPromise = this._requestText(
                 dwdWarningsUrl(),
                 {
-                    'User-Agent': 'TuXWetterGnome/0.6 (https://github.com/19nkn80/Tux-Wetter-Gnome)',
+                    'User-Agent': 'TuXWetterGnome/0.7.1 (https://github.com/19nkn80/Tux-Wetter-Gnome)',
                     'Accept-Language': isGerman() ? 'de' : 'en',
                 },
                 cancellable).catch(error => {
@@ -719,20 +894,18 @@ export default class TuxWetterExtension extends Extension {
         menu.addMenuItem(cardItem);
 
         const header = new St.BoxLayout({style_class: 'tuxwetter-header'});
+        const places = this._getPlaces();
+        if (places.length > 1)
+            header.add_child(this._iconButton(
+                'go-previous-symbolic', 'tuxwetter-place-arrow', () => this._cyclePlace(-1),
+                text('Vorheriger Ort', 'Previous location')));
         const placeLabel = this._label(location, 'tuxwetter-place');
         placeLabel.x_expand = true;
         header.add_child(placeLabel);
-        const places = this._getPlaces();
-        if (places.length > 1) {
-            const index = this._placeIndex(places);
+        if (places.length > 1)
             header.add_child(this._iconButton(
-                'go-previous-symbolic', 'tuxwetter-place-arrow', () => this._cyclePlace(-1)));
-            header.add_child(this._label(
-                index < 0 ? `– / ${places.length}` : `${index + 1} / ${places.length}`,
-                'tuxwetter-place-count'));
-            header.add_child(this._iconButton(
-                'go-next-symbolic', 'tuxwetter-place-arrow', () => this._cyclePlace(1)));
-        }
+                'go-next-symbolic', 'tuxwetter-place-arrow', () => this._cyclePlace(1),
+                text('Nächster Ort', 'Next location')));
         card.add_child(header);
 
         if (forecast) {
@@ -996,7 +1169,7 @@ export default class TuxWetterExtension extends Extension {
         if (forecast.wind !== null) {
             const arrow = forecast.windDirection === null
                 ? ''
-                : ` ${this._windArrow(forecast.windDirection + 180)}`;
+                : ` ${windArrow(forecast.windDirection + 180)}`;
             metrics.add_child(this._metric(
                 'wind',
                 `${Math.round(forecast.wind)} km/h${arrow}`,
@@ -1331,12 +1504,6 @@ export default class TuxWetterExtension extends Extension {
         return places.findIndex(place =>
             Math.abs(place.latitude - latitude) < 1e-4 &&
             Math.abs(place.longitude - longitude) < 1e-4);
-    }
-
-    _windArrow(degrees) {
-        return ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][
-            Math.round(((degrees % 360) + 360) % 360 / 45) % 8
-        ];
     }
 
     _getPlaces() {

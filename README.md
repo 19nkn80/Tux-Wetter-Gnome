@@ -4,9 +4,16 @@ Diese GNOME-Shell-Erweiterung ist ein Fork des KDE-Plasma-Widgets
 **TuX-Wetter 1.5 von Mastertac**, angepasst für GNOME. Für aktuelle Bedingungen sowie Stunden- und
 Tagesvorhersagen sind mehrere Wetterdienste auswählbar; die Ortssuche verwendet
 Open-Meteo.
-Diese Ausgabe trägt die Release-Version **0.6**. Die Oberfläche und die
+Diese Ausgabe trägt die Release-Version **0.7.1**. Die Oberfläche und die
 mehrsprachigen Warntexte folgen der eingestellten Systemsprache (Deutsch oder
 Englisch).
+
+## Änderungen in Version 0.7.1
+
+Ein Rechtsklick öffnet das neue Kontextmenü. Wetterwerte lassen sich mit
+Symbolen auswählen und kopieren; außerdem stehen Updateprüfung, Projektseite,
+Informationen, Einstellungen und Entfernen bereit. Der Ortsname steht zwischen
+den Pfeilen zum Ortswechsel.
 
 ## Änderungen in Version 0.6
 
@@ -102,7 +109,13 @@ viertelstündlich und die Mondphase höchstens täglich aktualisiert. Ein Klick
 auf einen Vorhersagetag zeigt seine verfügbare Temperaturkurve.
 
 Die Prognosekarte unterstützt mehrere gespeicherte Orte, Umschalten per
-Pfeiltasten, Mausrad und Rechtsklick, eine helle Karte sowie acht Farbschemata.
+Pfeiltasten, Mausrad und Pfeilen neben dem Ortsnamen, eine helle Karte sowie
+acht Farbschemata. Ein Rechtsklick auf das Panel-Symbol oder die Wetterkarte
+öffnet das Kontextmenü. Dort lassen sich ausgewählte aktuelle Wetterwerte mit
+Symbolen in die Zwischenablage kopieren, Updates prüfen, das GitHub-Projekt
+öffnen, Informationen und Einstellungen anzeigen oder die Erweiterung nach
+Bestätigung entfernen. Fehlende Werte sind im Kopierdialog nicht auswählbar;
+die Mondphase wird bei Bedarf nachgeladen.
 IP-basierte Ortung bleibt optional und standardmässig ausgeschaltet.
 
 Eine echte Stationsmessung der nächstgelegenen Wetterstation ist noch nicht
@@ -150,23 +163,23 @@ gnome-extensions pack gnome-extension \
   --extra-source=LICENSE \
   --extra-source=icons \
   --extra-source=schemas \
-  --out-dir . \
+  --out-dir latest-release \
   --force
-mv 'tuxwetter@tuxwetter.ch.shell-extension.zip' \
-  'tuxwetter@tuxwetter.ch-v0.6.shell-extension.zip'
+mv 'latest-release/tuxwetter@tuxwetter.ch.shell-extension.zip' \
+  'latest-release/tuxwetter@tuxwetter.ch-v0.7.1.shell-extension.zip'
 ```
 
 ## Von GitHub installieren oder aktualisieren
 
 1. Öffne das [aktuelle Release (Latest Release)](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest).
 2. Lade unter „Assets“ das Installations-ZIP mit der aktuellen Versionsnummer
-   herunter, beispielsweise `tuxwetter@tuxwetter.ch-v0.6.shell-extension.zip`.
+   herunter, beispielsweise `tuxwetter@tuxwetter.ch-v0.7.1.shell-extension.zip`.
    Das von GitHub angebotene Quellcode-ZIP ist kein installierbares Paket.
 3. Installiere das Paket. Bei einer anderen Version oder einem anderen
    Download-Ort den Dateinamen beziehungsweise Pfad anpassen:
 
 ```sh
-gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.6.shell-extension.zip"
+gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.7.1.shell-extension.zip"
 ```
 
 Melde dich danach unter Wayland ab und wieder an, damit GNOME die installierte
@@ -193,11 +206,11 @@ ZIP-Dateinamen nicht. Deshalb ist ein Update einmalig manuell erforderlich:
 
 1. Öffne das [aktuelle Release (Latest Release)](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest)
    und lade das Installations-ZIP unter „Assets“ in `Downloads` herunter.
-2. Öffne ein Terminal und führe den folgenden Befehl für v0.6 aus. Bei einer
-   neueren Version ersetze `v0.6` im Dateinamen durch deren Versionsnummer:
+2. Öffne ein Terminal und führe den folgenden Befehl für v0.7.1 aus. Bei einer
+   neueren Version ersetze `v0.7.1` im Dateinamen durch deren Versionsnummer:
 
    ```sh
-   gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.6.shell-extension.zip"
+   gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.7.1.shell-extension.zip"
    ```
 
 3. Melde dich ab und wieder an, damit GNOME die neue Version lädt.
@@ -221,19 +234,22 @@ Alternativ lässt sich das Release weiterhin manuell öffnen.
 Der Update-Check verwendet öffentliche GitHub-Releases; bei einem privaten
 Repository oder ohne veröffentlichtes Release meldet er, dass kein Release
 gefunden wurde. Ein veröffentlichtes Release braucht einen numerischen Tag,
-beispielsweise `v0.6`, und das installierbare ZIP als Asset.
+beispielsweise `v0.7.1`, und das installierbare ZIP als Asset.
 
 ## Ein Release erstellen
 
 Erzeuge das Paket mit dem obigen `gnome-extensions pack`-Befehl und veröffentliche
-es als Asset eines GitHub-Releases. Version 0.6 trägt den Tag `v0.6`.
+es als Asset eines GitHub-Releases. Version 0.7.1 trägt den Tag `v0.7.1`.
 Folgende Releases müssen einen höheren numerischen Tag erhalten, zum Beispiel
-`v0.7`. Der GitHub-Actions-Workflow veröffentlicht beim Push eines Versions-Tags
-das im Repository enthaltene ZIP als Release-Asset, nachdem er Paketinhalt und
-Versionsnummer gegen den Quellcode geprüft hat. Dafür muss GitHub Actions im
-Repository aktiviert sein. Zuvor das ZIP neu erzeugen und mit dem Quellcode
-committen; bei einer neuen Version den Dateinamen und Installationsbefehl
-entsprechend anpassen und das bisherige ZIP aus dem Repository entfernen. Nach
+`v0.7.2`. Der Ordner `latest-release/` enthält das aktuelle Installations-ZIP
+und Metadaten mit Paketgröße und SHA-256. Die stabile Updateprüfung verwendet
+weiterhin GitHubs aktuelles Release, nicht diesen Ordner.
+Der GitHub-Actions-Workflow veröffentlicht beim Push eines Versions-Tags
+das ZIP aus `latest-release/` als Release-Asset, nachdem er Paketinhalt,
+Metadaten und Versionsnummer gegen den Quellcode geprüft hat. Dafür muss GitHub
+Actions im Repository aktiviert sein. Zuvor ZIP und Metadaten aktualisieren
+und mit dem Quellcode committen; bei einer neuen Version den Dateinamen und
+Installationsbefehl entsprechend anpassen und das bisherige ZIP entfernen. Nach
 dem Hochladen entfernt der Workflow ältere TuX-Wetter-Installations-ZIPs aus
 den GitHub-Releases. GitHubs automatisch erzeugte Quellcode-Archive bleiben
 erhalten.

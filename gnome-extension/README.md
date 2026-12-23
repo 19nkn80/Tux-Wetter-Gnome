@@ -1,6 +1,6 @@
 # TuX-Wetter für GNOME
 
-TuX-Wetter **0.6** ist eine native GNOME-Shell-Erweiterung für GNOME 50 unter
+TuX-Wetter **0.7.1** ist eine native GNOME-Shell-Erweiterung für GNOME 50 unter
 Ubuntu 26.04.1. Die Wetterkarte verwendet die originalen TuX-Wetter-Symbole, zeigt das aktuelle Wetter,
 gefühlt, Wind, Regenwahrscheinlichkeit, Luftfeuchtigkeit, sechs Stundenwerte, eine
 Vorschau für fünf bis zehn zukünftige Tage mit Temperaturspanne und Niederschlag
@@ -32,7 +32,12 @@ Zusätzliche, einzeln abschaltbare Anzeigen sind Mondphase/-zeiten, europäische
 Luftqualität, sechs Pollenarten und eine 15-Minuten-Regenvorschau. Die
 Vorhersagedaten werden lokal zwischengespeichert; Tageskarten öffnen eine
 Temperaturkurve. Gespeicherte Orte lassen sich per Pfeiltasten, Mausrad oder
-Rechtsklick wechseln. Helle Karte und acht Farbschemata sind verfügbar.
+Pfeilen neben dem Ortsnamen wechseln. Per Rechtsklick auf das Panel-Symbol oder
+die Wetterkarte öffnet sich ein Kontextmenü zum Kopieren ausgewählter Wetterwerte,
+Prüfen auf Updates, Öffnen des GitHub-Projekts, Anzeigen von Informationen und
+Einstellungen sowie zum Entfernen der Erweiterung nach Bestätigung. Fehlende
+Werte sind nicht auswählbar; die Mondphase wird bei Bedarf nachgeladen.
+Helle Karte und acht Farbschemata sind verfügbar.
 
 Die optionale IP-Standortbestimmung ist standardmässig ausgeschaltet und sendet
 die öffentliche IP an ipapi.co. Einstellungen liegen in GSettings/dconf und
@@ -42,6 +47,12 @@ den manuellen Export und Import bei (`scripts/tuxwetter-settings.sh`).
 Eine Stationsmessung der nächstgelegenen Wetterstation ist noch nicht
 integriert. Prognosewerte werden nicht als Messwerte ausgegeben. Der
 Windhinweis basiert auf vorhergesagten Böen und ist keine amtliche Warnung.
+
+## Änderungen in Version 0.7.1
+
+Das neue Kontextmenü bietet das Kopieren ausgewählter Wetterwerte mit Symbolen,
+Updateprüfung, Projektseite, Informationen, Einstellungen und Entfernen.
+Der Ortsname steht zwischen den Pfeilen zum Ortswechsel.
 
 ## Änderungen in Version 0.6
 
@@ -86,18 +97,18 @@ gnome-extensions pack gnome-extension \
   --extra-source=LICENSE \
   --extra-source=icons \
   --extra-source=schemas \
-  --out-dir . \
+  --out-dir latest-release \
   --force
-mv 'tuxwetter@tuxwetter.ch.shell-extension.zip' \
-  'tuxwetter@tuxwetter.ch-v0.6.shell-extension.zip'
+mv 'latest-release/tuxwetter@tuxwetter.ch.shell-extension.zip' \
+  'latest-release/tuxwetter@tuxwetter.ch-v0.7.1.shell-extension.zip'
 ```
 
 Für Installation oder Update wird das ZIP von der
 [Seite des aktuellen Releases (Latest Release)](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest)
-unter „Assets“ heruntergeladen. Für v0.6 lautet der Installationsbefehl:
+unter „Assets“ heruntergeladen. Für v0.7.1 lautet der Installationsbefehl:
 
 ```sh
-gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.6.shell-extension.zip"
+gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.7.1.shell-extension.zip"
 ```
 
 Bei einer neueren Version die Versionsnummer im Dateinamen entsprechend ändern.
@@ -121,10 +132,10 @@ gnome-extensions prefs tuxwetter@tuxwetter.ch
 Version 0.2 und ältere Ausgaben von 0.4 erkennen den neuen ZIP-Dateinamen nicht.
 Lade deshalb das
 Installations-ZIP des [aktuellen Releases (Latest Release)](https://github.com/19nkn80/Tux-Wetter-Gnome/releases/latest)
-unter „Assets“ in `Downloads` herunter und führe für v0.6 im Terminal aus:
+unter „Assets“ in `Downloads` herunter und führe für v0.7.1 im Terminal aus:
 
 ```sh
-gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.6.shell-extension.zip"
+gnome-extensions install --force "$HOME/Downloads/tuxwetter@tuxwetter.ch-v0.7.1.shell-extension.zip"
 ```
 
 Bei einer neueren Version die Versionsnummer im Dateinamen anpassen. Danach

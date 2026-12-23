@@ -20,14 +20,21 @@ jobs:
           python3 - <<'PY'
           import json
           import os
+          import hashlib
           from pathlib import Path
           from zipfile import ZipFile
 
           source = Path('gnome-extension')
-          archive = Path(f"tuxwetter@tuxwetter.ch-{os.environ['RELEASE_TAG']}.shell-extension.zip")
+          archive = Path('latest-release') / f"tuxwetter@tuxwetter.ch-{os.environ['RELEASE_TAG']}.shell-extension.zip"
+          manifest = json.loads(Path('latest-release/metadata.json').read_text())
+          package = manifest['package']
+          if (package['name'] != archive.name or package['size'] != archive.stat().st_size or
+                  package['sha256'] != hashlib.sha256(archive.read_bytes()).hexdigest()):
+              raise SystemExit('Paket und Metadaten stimmen nicht überein.')
           with ZipFile(archive) as package:
               metadata = json.loads(package.read('metadata.json'))
-              if f"v{metadata['version-name']}" != os.environ['RELEASE_TAG']:
+              if (f"v{metadata['version-name']}" != os.environ['RELEASE_TAG'] or
+                      any(manifest.get(key) != value for key, value in metadata.items())):
                   raise SystemExit('Tag und Paketversion stimmen nicht überein.')
               for entry in package.infolist():
                   if entry.is_dir():
@@ -41,7 +48,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          archive="tuxwetter@tuxwetter.ch-${RELEASE_TAG}.shell-extension.zip"
+          archive="latest-release/tuxwetter@tuxwetter.ch-${RELEASE_TAG}.shell-extension.zip"
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "$archive" --clobber
           else

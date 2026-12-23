@@ -3,6 +3,7 @@
 
 import {
     conditionForCode,
+    copyableWeatherValues,
     forecastUrl,
     geocodingUrl,
     iconForCode,
@@ -13,6 +14,29 @@ import {
 function assert(condition, message) {
     if (!condition)
         throw new Error(message);
+}
+
+const copyValues = copyableWeatherValues({
+    temperature: 4, code: 45, isDay: true,
+    wind: 10, windDirection: 225, humidity: 98,
+}, {phase: 0.4}, false, 'de');
+assert(copyValues.map(item => `${item.label}: ${item.value}`).join('\n') ===
+    '🌡️ Temp: +4°C\n☁️ Wolken: Nebel\n💨 Wind: ↗10km/h\n💧 Feuchte: 98%\n🌙 Mond: 🌔',
+'copyable weather values should match the requested format and direction');
+const incompleteValues = copyableWeatherValues({
+    temperature: 0, code: 3, isDay: false, wind: 0, windDirection: null, humidity: null,
+}, null, true, 'en');
+assert(incompleteValues[0].value === '+32°F' && incompleteValues[1].value === 'Overcast' &&
+    incompleteValues[2].value === '0km/h' && incompleteValues[3].value === null &&
+    incompleteValues[4].value === null,
+'copyable values should respect units and language and leave missing data unavailable');
+const noForecast = copyableWeatherValues(null, {phase: 0}, false, 'de');
+assert(noForecast.slice(0, 4).every(item => item.value === null) && noForecast[4].value === '🌑',
+    'missing forecast must not be copied as zero and new moon must be available');
+for (const [phase, icon] of [[0.03, '🌒'], [0.22, '🌓'], [0.28, '🌔'],
+    [0.47, '🌕'], [0.53, '🌖'], [0.72, '🌗'], [0.78, '🌘'], [0.97, '🌑']]) {
+    assert(copyableWeatherValues(null, {phase}, false)[4].value === icon,
+        `moon phase ${phase} should use ${icon}`);
 }
 
 const url = forecastUrl(47.0505, 8.3064);

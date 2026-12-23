@@ -45,10 +45,21 @@ export class BackgroundUpdates {
         this._session.abort();
     }
 
-    async _check() {
-        if (this._busy || this._dialog || this._stopped)
+    checkNow() {
+        this._check(true);
+    }
+
+    async _check(manual = false) {
+        if (this._busy || this._dialog || this._stopped) {
+            if (manual && !this._stopped)
+                Main.notify('TuX-Wetter', text('Eine Updateprüfung oder Installation läuft bereits.',
+                    'An update check or installation is already in progress.'));
             return;
+        }
         this._busy = true;
+        if (manual)
+            Main.notify('TuX-Wetter', text('GitHub wird auf Updates geprüft …',
+                'Checking GitHub for updates …'));
         try {
             const release = await checkForUpdate(this._session, this._version, this._cancellable);
             if (!this._stopped && release) {
@@ -64,10 +75,17 @@ export class BackgroundUpdates {
                 } else {
                     this._showDialog(release);
                 }
+            } else if (!this._stopped && manual) {
+                Main.notify('TuX-Wetter', text('TuX-Wetter ist bereits aktuell.',
+                    'TuX-Wetter is up to date.'));
             }
         } catch (error) {
-            if (!this._stopped)
+            if (!this._stopped) {
                 console.error(`TuX-Wetter: Updateprüfung fehlgeschlagen: ${error.message}`);
+                if (manual)
+                    Main.notify('TuX-Wetter', text(`Updateprüfung fehlgeschlagen: ${error.message}`,
+                        `Update check failed: ${error.message}`));
+            }
         } finally {
             this._busy = false;
         }

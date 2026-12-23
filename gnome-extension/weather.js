@@ -209,6 +209,38 @@ export function conditionForCode(code, isDay, language = 'en') {
     return german ? 'Unbekannt' : 'Unknown';
 }
 
+export function windArrow(degrees) {
+    return ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][
+        Math.round(((degrees % 360) + 360) % 360 / 45) % 8
+    ];
+}
+
+export function copyableWeatherValues(forecast, moon, fahrenheit, language = 'en') {
+    const german = typeof language === 'boolean' ? language : language.startsWith('de');
+    const temperature = forecast?.temperature;
+    const converted = fahrenheit ? temperature * 9 / 5 + 32 : temperature;
+    const rounded = Math.round(converted);
+    const phase = moon?.phase;
+    const moonIcons = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+    const moonIndex = phase < 0.03 || phase >= 0.97 ? 0
+        : phase < 0.22 ? 1 : phase < 0.28 ? 2 : phase < 0.47 ? 3
+            : phase < 0.53 ? 4 : phase < 0.72 ? 5 : phase < 0.78 ? 6 : 7;
+    return [
+        {key: 'temperature', label: '🌡️ Temp', value: Number.isFinite(temperature)
+            ? `${rounded > 0 ? '+' : ''}${rounded}°${fahrenheit ? 'F' : 'C'}` : null},
+        {key: 'condition', label: german ? '☁️ Wolken' : '☁️ Conditions',
+            value: Number.isFinite(forecast?.code)
+                ? conditionForCode(forecast.code, forecast.isDay, german) : null},
+        {key: 'wind', label: '💨 Wind', value: Number.isFinite(forecast?.wind)
+            ? `${Number.isFinite(forecast.windDirection) ? windArrow(forecast.windDirection + 180) : ''}`
+                + `${Math.round(forecast.wind)}km/h` : null},
+        {key: 'humidity', label: german ? '💧 Feuchte' : '💧 Humidity',
+            value: Number.isFinite(forecast?.humidity) ? `${Math.round(forecast.humidity)}%` : null},
+        {key: 'moon', label: german ? '🌙 Mond' : '🌙 Moon',
+            value: Number.isFinite(phase) && phase >= 0 && phase <= 1 ? moonIcons[moonIndex] : null},
+    ];
+}
+
 export function iconForCode(code, isDay) {
     if (code === 0)
         return isDay ? 'clear-day' : 'clear-night';

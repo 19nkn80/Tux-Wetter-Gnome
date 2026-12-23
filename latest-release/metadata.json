@@ -1,0 +1,17 @@
+{
+  "uuid": "tuxwetter@tuxwetter.ch",
+  "name": "TuX-Wetter",
+  "description": "Wetterkarte mit auswählbaren Wetterdiensten",
+  "license": "GPL-3.0-or-later",
+  "shell-version": [
+    "50"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.tuxwetter",
+  "version": 7,
+  "version-name": "0.7.1",
+  "package": {
+    "name": "tuxwetter@tuxwetter.ch-v0.7.1.shell-extension.zip",
+    "size": 68648,
+    "sha256": "7c63141103246c9b1f28ec3209b4d0d71c1aaddb75e23a0d18b01521c92d4d69"
+  }
+}
